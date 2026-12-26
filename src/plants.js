@@ -1,6 +1,6 @@
 // Prehistoric plants and rocks, drawn as instanced meshes in square chunks so far ones can be skipped.
 import * as THREE from 'three';
-import { HALF, VOLCANO, clamp, fbm, heightAt, seeded, slopeAt } from './terrain.js';
+import { HALF, VOLCANO, clamp, fbm, heightAt, seeded, slopeAt, smooth } from './terrain.js';
 
 class Shape {
   constructor() { this.pos = []; this.col = []; }
@@ -152,18 +152,21 @@ function rock() {
 const steepOk = (x, z, max) => slopeAt(x, z) < max;
 const fromVolcano = (x, z) => Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
 
+// life: how long a tree lives, in seconds of world time.
 // count: tries over the whole island. far: draw distance. r: trunk radius for collisions.
 const KINDS = [
-  { make: giant, count: 330, size: [0.8, 1.45], far: 2000, r: 1.5, shadow: true, ok: (x, z, h, n) => h > 4 && n > 0.46 && steepOk(x, z, 0.5) && fromVolcano(x, z) > 150 },
-  { make: conifer, count: 520, size: [0.7, 1.25], far: 2000, r: 1.0, shadow: true, ok: (x, z, h, n) => h > 8 && n < 0.56 && steepOk(x, z, 0.75) && fromVolcano(x, z) > 105 },
-  { make: palm, count: 620, size: [0.7, 1.15], far: 2000, r: 0.6, shadow: true, ok: (x, z, h) => h > 1.3 && h < 8 && steepOk(x, z, 0.45) },
-  { make: treeFern, count: 650, size: [0.7, 1.3], far: 600, r: 0.5, shadow: true, ok: (x, z, h, n) => h > 2.5 && n > 0.42 && steepOk(x, z, 0.6) && fromVolcano(x, z) > 120 },
+  { make: giant, name: 'giant tree', life: 3600, count: 330, size: [0.8, 1.45], far: 2000, r: 1.5, shadow: true, ok: (x, z, h, n) => h > 4 && n > 0.46 && steepOk(x, z, 0.5) && fromVolcano(x, z) > 150 },
+  { make: conifer, name: 'conifer', life: 3000, count: 520, size: [0.7, 1.25], far: 2000, r: 1.0, shadow: true, ok: (x, z, h, n) => h > 8 && n < 0.56 && steepOk(x, z, 0.75) && fromVolcano(x, z) > 105 },
+  { make: palm, name: 'palm', life: 2100, count: 620, size: [0.7, 1.15], far: 2000, r: 0.6, shadow: true, ok: (x, z, h) => h > 1.3 && h < 8 && steepOk(x, z, 0.45) },
+  { make: treeFern, name: 'tree fern', life: 1500, count: 650, size: [0.7, 1.3], far: 600, r: 0.5, shadow: true, ok: (x, z, h, n) => h > 2.5 && n > 0.42 && steepOk(x, z, 0.6) && fromVolcano(x, z) > 120 },
   { make: cycad, count: 900, size: [0.6, 1.2], far: 330, shadow: true, ok: (x, z, h) => h > 2 && h < 26 && steepOk(x, z, 0.6) && fromVolcano(x, z) > 110 },
   { make: rock, count: 700, size: [0.5, 2.6], far: 600, r: 0.9, shadow: true, tilt: true, ok: (x, z, h, n) => h > -1.5 && (n < 0.42 || h < 1 || fromVolcano(x, z) < 150) && fromVolcano(x, z) > 40 },
   { make: fern, count: 7500, size: [0.6, 1.5], far: 170, ok: (x, z, h, n) => h > 2.2 && n > 0.4 && steepOk(x, z, 0.7) && fromVolcano(x, z) > 110 },
   { make: flower, count: 3200, size: [0.8, 1.4], far: 130, colors: ['#ff6f7d', '#ffd15c', '#fff3d1', '#c77bff', '#ff9a3d'], ok: (x, z, h, n) => h > 2.4 && n < 0.52 && steepOk(x, z, 0.4) && fromVolcano(x, z) > 140 },
   { make: grass, count: 62000, size: [0.8, 1.7], far: 115, ok: (x, z, h) => h > 2.3 && steepOk(x, z, 0.55) && fromVolcano(x, z) > 120 },
 ];
+
+export { fern as fernShape, flower as flowerShape };
 
 export function makePlants(scene, shared, light) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
@@ -180,8 +183,63 @@ export function makePlants(scene, shared, light) {
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-  const r = seeded(77), chunks = [], solids = new Map(), CH = 100;
+  const r = seeded(77), chunks = [], solids = new Map(), CH = 100, trees = [], falling = new Set();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
+
+  const cellKey = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20);
+  function addSolid(o) {
+    o.key = cellKey(o.x, o.z);
+    if (!solids.has(o.key)) solids.set(o.key, []);
+    solids.get(o.key).push(o); return o;
+  }
+  function moveSolid(o, x, z) {
+    const list = solids.get(o.key); list.splice(list.indexOf(o), 1);
+    o.x = x; o.z = z; addSolid(o);
+  }
+  function near(x, z, radius, visit) {
+    const n = Math.ceil(radius / 20), i = Math.floor(x / 20), j = Math.floor(z / 20);
+    for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (const s of solids.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(s.x - x, s.z - z) < radius) visit(s);
+  }
+
+  // ---- The living forest: seedlings grow, old trees fall, and new ones sprout near a parent.
+  const treeSize = t => t.s * (0.07 + 0.93 * smooth(0, 0.32, t.age / t.life)) * (1 - 0.3 * t.eaten);
+  function drawTree(t) {
+    const s = t.shown = treeSize(t);
+    e.set((t.w - 0.5) * 0.12, t.a, 0); q.setFromEuler(e);
+    if (t.fall) q.premultiply(tip.setFromAxisAngle(v.set(Math.cos(t.a), 0, Math.sin(t.a)), Math.min(1, t.fall) ** 2 * 1.5));
+    const rot = t.fall > 8 ? Math.max(0.01, 1 - (t.fall - 8) / 6) : 1; // a fallen trunk rots away
+    t.mesh.setMatrixAt(t.i, m.compose(v.set(t.x, heightAt(t.x, t.z) - 0.12 * s, t.z), q, sc.set(s * rot, s, s * rot)));
+    t.mesh.instanceMatrix.needsUpdate = true;
+    t.solid.r = t.fall ? 0 : t.kind.r * s;
+  }
+  const tip = new THREE.Quaternion();
+  function sprout(t) {
+    const kin = t.group[Math.floor(Math.random() * t.group.length)];
+    for (let n = 0; n < 10; n++) {
+      const a = Math.random() * 6.28, d = 7 + Math.random() * 30, x = kin.x + Math.cos(a) * d, z = kin.z + Math.sin(a) * d, h = heightAt(x, z);
+      if (Math.abs(x) > HALF - 20 || Math.abs(z) > HALF - 20 || !t.kind.ok(x, z, h, fbm(x / 35 + 11, z / 35 + 3, 3))) continue;
+      let crowd = 0; near(x, z, 13, () => crowd++);
+      if (crowd > 3) continue; // too crowded to get any light
+      t.x = x; t.z = z; moveSolid(t.solid, x, z); break;
+    }
+    t.age = 0; t.fall = 0; t.eaten = 0; t.a = Math.random() * 6.28; t.life = t.kind.life * (0.7 + Math.random() * 0.6);
+    drawTree(t);
+  }
+  let cursor = 0;
+  const forest = { fallen: 0, sprouted: 0 };
+  function grow(dt, rain) {
+    const n = Math.max(1, Math.ceil(trees.length * dt / 5)); // every tree gets a turn about every five seconds
+    for (let i = 0; i < Math.min(n, trees.length); i++) {
+      const t = trees[cursor = (cursor + 1) % trees.length];
+      if (t.fall) continue;
+      t.age += dt * trees.length / n * (0.75 + rain * 0.6); t.eaten = Math.max(0, t.eaten - 0.03);
+      if (t.age > t.life) { t.fall = 0.001; falling.add(t); forest.fallen++; } else if (Math.abs(treeSize(t) - t.shown) > 0.012 * t.s) drawTree(t);
+    }
+    for (const t of falling) {
+      t.fall += t.fall < 1 ? dt * 0.4 : dt * 0.35;
+      if (t.fall > 13.9) { falling.delete(t); sprout(t); forest.sprouted++; } else if (t.fall < 1.2 || t.fall > 8) drawTree(t);
+    }
+  }
 
   for (const k of KINDS) {
     const geo = k.make(), cells = new Map(), side = k.far > 500 ? CH * 2 : CH;
@@ -192,12 +250,9 @@ export function makePlants(scene, shared, light) {
         if (!k.ok(x, z, h, fbm(x / 35 + 11, z / 35 + 3, 3))) continue;
         const s = k.size[0] + r() * (k.size[1] - k.size[0]), id = Math.floor((x + HALF) / side) + ',' + Math.floor((z + HALF) / side);
         if (!cells.has(id)) cells.set(id, []);
-        cells.get(id).push([x, h - (k.tilt ? 0.15 : 0.12) * s, z, s, r() * 6.28, r()]);
-        if (k.r) {
-          const key = Math.floor(x / 20) + ',' + Math.floor(z / 20);
-          if (!solids.has(key)) solids.set(key, []);
-          solids.get(key).push({ x, z, r: k.r * s });
-        }
+        const one = [x, h - (k.tilt ? 0.15 : 0.12) * s, z, s, r() * 6.28, r()];
+        cells.get(id).push(one);
+        if (k.r) one.solid = addSolid({ x, z, r: k.r * s });
         break;
       }
     }
@@ -210,13 +265,23 @@ export function makePlants(scene, shared, light) {
         if (k.tilt) tint.setScalar(0.75 + w * 0.3);
         mesh.setColorAt(i, tint); mid.x += x / list.length; mid.z += z / list.length;
       });
+      if (k.life) {
+        const group = [];
+        list.forEach((o, i) => {
+          const life = k.life * (0.7 + r() * 0.6), t = { mesh, i, kind: k, group, x: o[0], z: o[2], s: o[3], a: o[4], w: o[5], solid: o.solid, life, age: life * r() ** 0.8, fall: 0, eaten: 0 };
+          group.push(t); trees.push(t); o.solid.tree = t; drawTree(t);
+        });
+      }
       mesh.castShadow = !!k.shadow; mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
+      mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 25;
       scene.add(mesh); chunks.push({ mesh, mid, far: (light ? 0.8 : 1) * k.far + side * 0.6 });
     }
   }
+  for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [trees[i], trees[j]] = [trees[j], trees[i]]; }
   return {
+    mat, trees, grow, forest, near,
     update(px, pz) { for (const c of chunks) c.mesh.visible = Math.hypot(c.mid.x - px, c.mid.z - pz) < c.far; },
+    block(x, z, r) { addSolid({ x, z, r }); },
     // Pushes a circle out of trunks and rocks.
     collide(p, radius) {
       const i = Math.floor(p.x / 20), j = Math.floor(p.z / 20);

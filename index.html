@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dino World</title>
-<meta name="claude:search" content="Dino World is a 3D open-world dinosaur game in the browser. The player walks, runs, swims or flies around a prehistoric jungle island with a smoking volcano as a T. rex, raptor, Triceratops, Pteranodon or other animal, meets herds and collects golden eggs. Third-person exploration with day and night. Similar to a Jurassic safari simulator.">
+<meta name="claude:search" content="Dino World is a 3D dinosaur world in the browser. A living prehistoric island where animals eat, drink, hunt, sleep, nest and grow old, trees grow and fall, and plants spread by Conway's Game of Life. The player roams as a T. rex, raptor, Pteranodon or other animal, or just watches. Free exploration and ecosystem simulation with no goals.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Rammetto+One&display=swap">
 <style>
@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#17352c}
 body{font:700 17px/1.45 Nunito,system-ui,sans-serif;color:var(--bone);user-select:none;-webkit-user-select:none}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #view.drag{cursor:grabbing}
-h1,#go,#toastTitle{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1,h2,#go,#who{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{font:900 16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bone);border:3px solid var(--ink);border-radius:13px;min-height:44px;padding:5px 14px;cursor:pointer;touch-action:manipulation}
 button:hover{background:#fff}button:active{transform:translateY(2px)}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}
@@ -28,27 +28,40 @@ p{margin:12px 0}
 #go{align-self:start;background:var(--rust);color:#fff;font-size:21px;padding:12px 26px;border-radius:15px}
 #go:hover{background:#ec5a2b}#go:disabled{opacity:.75;cursor:wait}
 #keys{font-size:15px;columns:2;column-gap:16px;margin:18px 0 0;padding:0;list-style:none}
-#progress{font-size:15px;margin:14px 0 8px}
 #more{display:flex;gap:16px;align-items:center;font-size:15px}#more a{color:var(--gold);padding:10px 0}
-#reset{font-size:14px}
 #hud{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}
 .playing #hud{opacity:1;visibility:visible}.playing #panel{display:none}
 #hud button,#stick{pointer-events:auto}
-#count{position:absolute;left:18px;top:14px;font-size:18px;text-shadow:0 2px 0 var(--ink),0 0 7px var(--ink)}
-#eggs{font:400 24px/1.2 "Rammetto One","Arial Black",sans-serif}
+#card{position:absolute;left:14px;top:12px;width:226px;background:#0f2a21d9;border:3px solid var(--ink);border-radius:15px;padding:10px 14px 13px}
+#who{font-size:18px}#doing{font-size:15px;margin:3px 0 7px}
+.bar{display:grid;grid-template-columns:52px 1fr;align-items:center;font-size:14px;margin-top:5px}
+.bar div{height:12px;border-radius:7px;background:#ffffff2e;overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;transition:width .2s}
+#food i{background:#ffb02e}#water i{background:#4db8ea}.bar .low{outline:2px solid #ff7a5c}
+#back{display:none;margin-top:11px}.watching #back{display:block}.watching #acts #roar,.watching #acts #jump{display:none}
 #tools{position:absolute;right:16px;top:14px;display:flex;flex-direction:column;align-items:end;gap:10px}
 #map{width:168px;height:168px;border-radius:50%;border:4px solid var(--ink);display:block}
-#tools div{display:flex;gap:8px}
+#tools div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;max-width:190px}#tools button{font-size:15px;padding:4px 11px}
 #toast{position:absolute;left:50%;bottom:28px;transform:translate(-50%,30px);opacity:0;transition:.35s;width:min(440px,calc(100% - 32px));background:var(--bone);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:12px 18px;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#toastTitle{font-size:21px;margin-bottom:3px}
-#stick,#acts{display:none;position:absolute;bottom:22px}
+#journal{position:absolute;inset:0;background:#143026;overflow:auto;padding:20px max(18px,calc(50vw - 540px)) 40px;user-select:text;-webkit-user-select:text}
+#journal header{display:flex;justify-content:space-between;align-items:center;gap:12px}h2{font-size:32px}h3{font-size:18px;margin:0}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}#tabs [aria-pressed=true]{background:var(--gold)}
+#tabNow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px 36px}#tabNow>*{min-width:0}
+#journal svg{display:block;width:100%;height:170px;touch-action:pan-y}#journal svg text{fill:#fff3d1;font:700 13px Nunito,sans-serif}
+.key{display:flex;gap:16px;font-size:15px;margin:4px 0 8px}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 2px 0;border-bottom:1px solid #fff3d126}td{font-variant-numeric:tabular-nums}td button{min-height:36px;font-size:14px;padding:2px 10px}
+#lifeMap{width:100%;max-width:360px;border-radius:12px;display:block}
+#news{padding:0;margin:8px 0;list-style:none;font-size:15px}#news li{padding:4px 0}#news span{opacity:.72}
+#books{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 34px}#books p{margin:5px 0;font-size:16px}.by{color:var(--gold)}
+#ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 34px}#ideas p{margin:5px 0;font-size:16px}
+#tip{position:fixed;z-index:3;background:var(--bone);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:14px;pointer-events:none}
+#stick{display:none}#stick,#acts{position:absolute;bottom:22px}#acts{display:flex}#acts .t{display:none}
 #stick{left:20px;width:132px;height:132px;border-radius:50%;background:#13261c77;border:3px solid #fff3d199;touch-action:none}
 #stick i{position:absolute;inset:36px;border-radius:50%;background:var(--bone);border:3px solid var(--ink)}
-#acts{right:18px;flex-direction:column;gap:12px}#acts button{width:104px;height:62px;opacity:.92;touch-action:none}
-@media(pointer:coarse){#stick{display:block}#acts{display:flex}#toast{bottom:auto;top:204px}#map{width:118px;height:118px}#keys{display:none}}
+#acts{right:18px;flex-direction:column;gap:12px}#acts button{width:112px;min-height:54px;opacity:.94;touch-action:none}
+@media(pointer:coarse){#stick{display:block}#acts .t{display:block}#toast{bottom:auto;top:46%}#map{width:104px;height:104px}#keys{display:none}#card{width:176px;padding:8px 10px 10px}#who{font-size:15px}#tools div{max-width:176px}}
 @media(max-width:900px) and (orientation:portrait){#panel{inset:auto 0 0;width:100%;max-height:66%;justify-content:flex-start;padding:60px 18px 18px;background:linear-gradient(0deg,#0f2a21f7 78%,#0f2a2100)}h1{font-size:38px}p{margin:8px 0}#picker{gap:6px}#picker button{padding:4px 10px;font-size:15px}}
-@media(max-height:560px) and (orientation:landscape){#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:12px;bottom:auto}#map{width:92px;height:92px}#stick{width:112px;height:112px}#stick i{inset:30px}}
+@media(max-height:560px) and (orientation:landscape){#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:12px;bottom:auto;width:min(340px,calc(100% - 420px))}#map{width:76px;height:76px}#tools{gap:6px}#stick{width:112px;height:112px}#stick i{inset:30px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
@@ -56,23 +69,48 @@ p{margin:12px 0}
 <body>
 <canvas id="view" aria-label="3D view of the dinosaur island"></canvas>
 <div id="hud">
-  <div id="count"><div id="eggs"></div><div id="species"></div></div>
-  <div id="tools"><canvas id="map" width="256" height="256" role="img" aria-label="Map. Gold dots are eggs, red dots are hunters."></canvas>
-    <div><button id="time">Time</button><button id="menu">Menu</button></div></div>
-  <div id="toast" role="status"><div id="toastTitle"></div><div id="toastText"></div></div>
+  <div id="card"><div id="who"></div><div id="doing"></div>
+    <div class="bar"><span>Food</span><div id="food" role="meter" aria-label="Food" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <div class="bar"><span>Water</span><div id="water" role="meter" aria-label="Water" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <button id="back">Back to me</button></div>
+  <div id="tools"><canvas id="map" width="256" height="256" role="img" aria-label="Map. Red dots are hunters, pale dots are other animals, gold dots are nests, green squares are fern patches."></canvas>
+    <div><button id="watch">Watch</button><button id="book">Journal</button><button id="pace">Speed 1×</button><button id="time">Time</button><button id="menu">Menu</button></div></div>
+  <div id="toast" role="status"></div>
   <div id="stick"><i></i></div>
-  <div id="acts"><button id="roar">Roar</button><button id="jump">Jump</button></div>
+  <div id="acts"><button id="nest" hidden>Nest</button><button id="act" hidden>Eat</button><button id="roar" class="t">Roar</button><button id="jump" class="t">Jump</button></div>
 </div>
 <main id="panel">
   <h1>Dino World</h1>
-  <p id="lead">Explore a living dinosaur island. Meet every animal and find 12 golden eggs.</p>
+  <p id="lead">A living island. Animals eat, drink, hunt, nest and grow old. Join them, or just watch.</p>
   <div id="picker" role="group" aria-label="Choose your animal"></div>
   <p id="fact"></p>
   <button id="go" disabled>Growing the jungle…</button>
-  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>R: roar</li><li>Drag: look around</li><li>Scroll: zoom</li><li>T: change time of day</li><li>P: menu</li></ul>
-  <p id="progress"></p>
-  <div id="more"><button id="mute">Sound on</button><button id="reset" hidden>Reset progress</button><a href="runner/index.html">2D runner game</a></div>
+  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>E: eat, drink, bite</li><li>N: make a nest</li><li>R: roar</li><li>Drag: look, scroll: zoom</li><li>F: watch another animal</li><li>J: field journal</li><li>T: time of day, P: menu</li></ul>
+  <div id="more"><button id="mute">Sound on</button><button id="book2">Journal</button><a href="runner/index.html">2D game</a></div>
 </main>
+<section id="journal" hidden aria-label="Field journal">
+  <header><h2>Field journal</h2><button id="journalClose">Close</button></header>
+  <div id="tabs"><button data-tab="tabNow" aria-pressed="true">Life now</button><button data-tab="books" aria-pressed="false">Old books</button><button data-tab="ideas" aria-pressed="false">Ideas at work</button></div>
+  <div id="tabNow">
+    <div><h3>Plant-eaters and hunters</h3><div class="key"><span><i style="background:#2f9bc4"></i>Plant-eaters</span><span><i style="background:#dd6a35"></i>Hunters</span></div><svg id="chartAnimals" role="img" aria-label="Line chart of plant-eaters and hunters over time. Current numbers are in the table."></svg>
+      <h3 style="margin-top:20px">Fern patches</h3><svg id="chartPlants" role="img" aria-label="Line chart of living fern patches over time"></svg><p id="sum"></p></div>
+    <div><table><thead><tr><th>Animal</th><th>Alive</th><th>Young</th><th></th></tr></thead><tbody id="counts"></tbody></table></div>
+    <div><h3>Ferns, by the Game of Life</h3><p id="gen"></p><canvas id="lifeMap" width="360" height="360" role="img" aria-label="Map of the island with each living fern patch as a bright square"></canvas></div>
+    <div><h3>Latest news</h3><ul id="news"></ul></div>
+  </div>
+  <div id="books" hidden></div>
+  <div id="ideas" hidden>
+    <article><h3>Game of Life</h3><p>John Conway’s rules from 1970 decide where ferns grow. An empty patch comes alive with exactly 3 living neighbours. A living one survives with 2 or 3.</p></article>
+    <article><h3>Hunters and prey</h3><p>Alfred Lotka and Vito Volterra showed in the 1920s that hunters and prey rise and fall in turn. Nobody sets the numbers here either.</p></article>
+    <article><h3>Herds</h3><p>Craig Reynolds’ “boids” (1986) follow three rules: stay close, face the same way, don’t bump. The herds and fish here do the same.</p></article>
+    <article><h3>Logistic growth</h3><p>Pierre Verhulst’s curve (1838): grazed ground grows back fastest when it is half eaten, and slowly when it is bare or full.</p></article>
+    <article><h3>Forest gaps</h3><p>When an old tree falls it lets in light. A seedling takes its place, but only where the neighbours aren’t too crowded.</p></article>
+    <article><h3>Island arrivals</h3><p>Robert MacArthur and E. O. Wilson (1967) explained island life as a balance of species lost and species arriving. When a species here is almost gone, newcomers come.</p></article>
+    <article><h3>Mothers alone</h3><p>Some living reptiles, such as Komodo dragons, can lay fertile eggs without a male. Here a mother can too, when very few of her kind are left.</p></article>
+    <article><h3>Old stories</h3><p>Richard Owen coined the word Dinosauria in 1842. H. N. Hutchinson’s <cite>Extinct Monsters</cite> (1892) brought these animals to many readers, and Arthur Conan Doyle’s <cite>The Lost World</cite> (1912) sent explorers to meet them alive. Somewhere on this island is an old expedition camp.</p></article>
+  </div>
+</section>
+<div id="tip" hidden></div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

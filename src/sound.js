@@ -30,6 +30,14 @@ export class Sound {
     const d = hz > 200 ? .55 : 1.4;
     this.tone(hz * 1.7, hz * .7, d, 'sawtooth', .2 * vol); this.tone(hz * 2.6, hz, d * .9, 'square', .07 * vol); this.hiss(hz * 9, .3 * vol, d);
   }
+  thunder() { if (this.ctx) { this.hiss(180, .5, 2.6); this.tone(60, 28, 1.8, 'sine', .2, .1); } }
+  gulp(vol = 1) { if (this.ctx && vol > .02) { this.hiss(900, .07 * vol, .18); this.tone(320, 170, .14, 'sine', .07 * vol); } }
+  munch(vol = 1) { if (this.ctx && vol > .02) this.hiss(2400, .09 * vol, .13); }
+  rain(level) {
+    if (!this.ctx) return;
+    if (!this.shower) { const g = this.shower = this.ctx.createGain(), s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(); g.gain.value = 0; s.buffer = this.noise; s.loop = true; f.type = 'highpass'; f.frequency.value = 1400; s.connect(f).connect(g).connect(this.out); s.start(); }
+    this.shower.gain.value = level * .05;
+  }
   egg() { if (this.ctx) [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f * 1.01, .28, 'triangle', .16, i * .08)); }
   found() { if (this.ctx) [392, 587].forEach((f, i) => this.tone(f, f, .3, 'triangle', .12, i * .12)); }
   step(vol) { if (this.ctx && vol > .01) this.tone(70, 32, .16, 'sine', vol); }

@@ -2,7 +2,16 @@
 
 **Play it: <https://3dworldfreenow.github.io/5.6game/>**
 
-A 3D prehistoric island you can explore in the browser, built with [Three.js](https://threejs.org). Choose one of eight animals, meet the herds and find 12 golden eggs. All models, plants, terrain and sounds are made in code.
+A living prehistoric island in the browser, built with [Three.js](https://threejs.org). There are no goals: roam as one of eight animals, or just watch. All models, plants, terrain and sounds are made in code.
+
+## How the island lives
+
+- **Plants:** ferns spread by Conway's Game of Life, grass regrows by logistic growth, and trees grow, fall and are replaced by seedlings.
+- **Animals:** they get hungry, thirsty, sleepy and old. They herd, hunt in packs, flee, nest and raise young.
+- **Balance:** nothing sets the populations. Hunters and prey rise and fall together, and newcomers arrive when a species is almost gone.
+- **Weather:** rain makes plants grow faster.
+
+The world starts fresh each time the page loads.
 
 ## Hosting
 
@@ -26,6 +35,11 @@ Then open <http://localhost:8000>.
 | Run | Shift | Push the stick all the way |
 | Jump, or fly up as Pteranodon | Space | Jump / Fly up button |
 | Dive as Pteranodon | C | - |
+| Eat, drink, bite, fish | E (hold) | Eat / Drink button |
+| Make a nest, when well fed | N | Nest button |
+| Watch another animal | F | Watch button |
+| Field journal | J | Journal button |
+| World speed 1×, 4×, 12× | Speed button | Speed button |
 | Roar | R | Roar button |
 | Look around, zoom | Drag, scroll | Drag, pinch |
 | Change time of day | T | Time button |
@@ -33,7 +47,9 @@ Then open <http://localhost:8000>.
 
 ## Files
 
-- `src/main.js`: controls, herds (`HERDS`), eggs, camera, menus
+- `src/life.js`: the ecosystem. Lifespans, limits and strength are in `NEEDS`, starting numbers in `START`
+- `src/journal.js`: the field journal
+- `src/main.js`: controls, the player, camera, menus
 - `src/dinos.js`: animal shapes, colours, speeds (`SPECIES`) and animation
 - `src/terrain.js`: island shape, sea and lava
 - `src/plants.js`: trees, ferns, grass and rocks (`KINDS`)

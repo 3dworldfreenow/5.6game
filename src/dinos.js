@@ -45,7 +45,7 @@ export const SPECIES = {
   brachio: {
     name: 'Brachiosaurus', short: 'Brachiosaurus', fact: 'It could reach leaves about 9 metres above the ground.',
     colors: ['#6a7c86', '#c9cdb8', '#3d4c57'], pattern: 'spot', walk: 4.5, run: 9, wade: 4.8, r: 3.2, voice: 42,
-    spine: [[-11, 3.4, .07, .07], [-9, 4.1, .26, .28], [-7, 4.9, .55, .62], [-5, 5.6, 1.05, 1.2], [-3, 6.1, 1.65, 1.85], [-.6, 6.4, 1.95, 2.15], [1.6, 6.9, 1.7, 1.9], [3.1, 7.9, 1.05, 1.25], [4.2, 9.5, .74, .85], [5.0, 11.3, .58, .64], [5.7, 13, .48, .52], [6.5, 14.2, .46, .5], [7.2, 14.4, .46, .46], [8.1, 14.1, .34, .28]],
+    spine: [[-11, 3.4, .07, .07], [-9, 4.1, .26, .28], [-7, 4.9, .55, .62], [-5, 5.6, 1.05, 1.2], [-3, 6.1, 1.65, 1.85], [-.6, 6.4, 1.95, 2.15], [1.6, 6.9, 1.7, 1.9], [3.1, 7.9, 1.05, 1.25], [4.2, 9.5, .74, .85], [5.0, 11.3, .58, .64], [5.7, 13, .48, .52], [6.5, 14.2, .46, .5], [7.2, 14.4, .46, .46], [8.1, 14.1, .34, .28]], graze: 2.15,
     hip: 4, neck: 7, head: 12, jaw: [[7, 13.95, .36, .18], [8, 13.72, .27, .12]],
     legs: [{ at: 4, j: [[1.2, 5.6, -2.9, .85, 1.1], [1.35, 3.3, -2.5, .6, .68], [1.35, 1.3, -2.9, .43, .46], [1.35, .2, -2.75, .55, .6]] },
       { at: 6, j: [[1.2, 6, 1.7, .72, .85], [1.4, 3.6, 1.5, .52, .56], [1.4, 1.4, 1.75, .38, .4], [1.4, .2, 1.8, .47, .52]] }],
@@ -299,8 +299,10 @@ export class Dino {
     this.mesh.rotation.order = 'YXZ';
     this.mesh.scale.setScalar(size);
     this.pos = this.mesh.position;
-    Object.assign(this, { yaw: 0, pitch: 0, speed: 0, turn: 0, phase: Math.random() * 6, t: Math.random() * 50, call: 0, graze: 0, air: false, flap: 0, vy: 0 });
+    Object.assign(this, { yaw: 0, pitch: 0, speed: 0, turn: 0, phase: Math.random() * 6, t: Math.random() * 50, call: 0, graze: 0, bow: 0, sleep: 0, bite: 0, air: false, flap: 0, vy: 0 });
   }
+  setSize(size) { this.size = size; this.mesh.scale.setScalar(size); }
+  dispose() { this.mesh.skeleton.dispose(); }
   get height() { return this.model.height * this.size; }
   get radius() { return this.spec.r * this.size; }
   roar() { this.call = 1.5; }
@@ -313,32 +315,34 @@ export class Dino {
     this.phase += v * dt * Math.PI / (2 * L * Math.sin(Math.max(.36, swing)));
     const ph = this.phase, biped = s.legs[0].j.length === 5 && s.legs[1]?.arm;
 
-    if (!s.swims) this.root.position.y = this.rootY - (this.air ? 0 : L * (1 - Math.cos(swing)) * .55) + Math.abs(Math.sin(ph)) * L * .05 * moving;
+    if (!s.swims) this.root.position.y = this.rootY - (this.air ? 0 : L * (1 - Math.cos(swing)) * .55) + Math.abs(Math.sin(ph)) * L * .05 * moving - L * this.sleep * (biped ? .6 : .72) - L * this.bow * (biped ? .16 : 0);
+    this.bite = Math.max(0, this.bite - dt * 2); const lunge = Math.sin(this.bite * Math.PI);
     for (let i = 0; i < s.spine.length; i++) {
       const o = bones[i].rotation;
       if (i < s.hip) { // tail
         const k = s.hip - i;
         o.y = Math.sin(t * 1.3 - k * .6) * .055 + Math.sin(ph - k * .5) * .05 * moving - this.turn * .1;
         o.x = Math.sin(t * .9 - k * .4) * .02 + (this.air ? .03 : 0);
-      } else if (i === s.hip) { o.z = Math.sin(ph) * .035 * moving; o.x = -shout * .06; }
+      } else if (i === s.hip) { o.z = Math.sin(ph) * .035 * moving; o.x = -shout * .06 + (biped ? this.bow * .5 : 0) + lunge * .15 + Math.sin(t * 1.1) * .012; }
       else {
         const n = s.head - 1 - s.neck + 1, neck = i >= s.neck && i < s.head;
         o.y = neck ? this.turn * .3 / n * 2 + Math.sin(t * .5) * .16 / n * (1 - moving) : this.turn * .04;
-        o.x = neck ? (this.graze * (s.graze ?? .95) + Math.sin(t * .8) * .05 + Math.sin(ph * 2) * .05 * moving - shout * .28 + run * (biped ? .1 : .12)) / n : 0;
+        o.x = neck ? ((this.graze + this.sleep * .8) * (s.graze ?? .95) + Math.sin(t * .8) * .05 + Math.sin(ph * 2) * .05 * moving - shout * .28 + run * (biped ? .1 : .12)) / n : 0;
       }
     }
     if (this.graze > .01) bones[m.headBone].rotation.x += this.graze * -.12;
-    bones[m.jaw].rotation.x = .03 + shout * .62 + this.graze * (.09 + .09 * Math.sin(t * 7)) + (s.hunter ? run * .12 : 0);
+    bones[m.jaw].rotation.x = .03 + shout * .62 + this.graze * (.09 + .09 * Math.sin(t * 7)) + lunge * .7 + (s.hunter ? run * .12 : 0);
 
     m.legs.forEach((l, i) => {
       const b = l.ids.map(k => bones[k].rotation);
       if (l.arm) { b[0].x = .25 + Math.sin(ph + i) * .12 * moving; b[1].x = -.2 - shout * .3; return; }
       if (l.fin) { const a = Math.sin(t * 1.9 + (l.front ? 0 : 1.6)); b[0].z = l.side * a * .35; b[1].z = l.side * Math.sin(t * 1.9 - .7 + (l.front ? 0 : 1.6)) * .3; return; }
       if (this.air) { const a = s.flies ? 1.1 : .35; b[0].x = l.front ? -a * .7 : a * .5; b[1].x = .5; b[2].x = s.flies ? .3 : -.4; return; }
+      const fold = this.sleep, tilt = biped ? this.bow * -.5 : 0;
       const p = ph + (l.side > 0 ? Math.PI : 0) + (l.front ? lerp(Math.PI * .55, Math.PI * .8, run) : 0);
       const hip = -Math.sin(p) * swing, lift = Math.max(0, Math.cos(p)) * lerp(.5, 1.05, run) * moving;
-      b[0].x = hip - lift * .35; b[1].x = lift;
-      b[2].x = -(hip * .55 + lift * .55); if (b[3]) b[3].x = -(hip * .45 + lift * (b[4] ? -.25 : .1));
+      b[0].x = hip - lift * .35 + tilt - fold * (l.front ? .9 : 1.15); b[1].x = lift + fold * (l.front ? 1.9 : 2.1);
+      b[2].x = -(hip * .55 + lift * .55) - fold * .95; if (b[3]) b[3].x = -(hip * .45 + lift * (b[4] ? -.25 : .1));
     });
     for (const w of m.wings) {
       const b = w.ids.map(k => bones[k].rotation), f = Math.sin(t * lerp(3, 8.5, this.flap)), amp = lerp(.1, .62, this.flap);

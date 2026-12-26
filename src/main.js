@@ -1,27 +1,21 @@
-// Dino World: walk an island as one of eight animals. Controls, animals, eggs and screens live here.
+// Dino World: walk an island as one of eight animals. Controls, the player, camera and screens live here.
 import * as THREE from 'three';
-import { HALF, clamp, drawMap, heightAt, lerp, makeGround, makeLava, makeWater, seeded, slopeAt, smooth } from './terrain.js';
+import { HALF, clamp, drawMap, heightAt, lerp, makeGround, makeLava, makeWater, slopeAt, smooth } from './terrain.js';
 import { makePlants } from './plants.js';
 import { Dino, SPECIES } from './dinos.js';
 import { Sky } from './sky.js';
 import { Sound } from './sound.js';
+import { Life, WORDS, cellOf } from './life.js';
+import { Journal } from './journal.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EGGS = 12;
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('dino-world-' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('dino-world-' + k, JSON.stringify(v)); } catch { /* storage is optional */ } },
 };
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-
-// Herds: species, how many, home position, how far they roam.
-const HERDS = [
-  ['brachio', 4, 60, -110, 70], ['trike', 5, -40, 90, 45], ['para', 6, 175, -40, 50], ['stego', 3, -120, 20, 45], ['anky', 2, 30, 175, 40],
-  ['raptor', 5, -150, 130, 60], ['rex', 1, 190, -165, 80], ['rex', 1, -60, 225, 60], ['trike', 3, 235, 60, 35], ['para', 4, -215, 40, 45], ['brachio', 2, -20, 240, 50],
-  ['ptera', 7, 40, 20, 190], ['elasmo', 2, 390, -60, 40], ['elasmo', 1, -330, 280, 40],
-];
 
 class World {
   constructor() {
@@ -34,11 +28,11 @@ class World {
     this.scene.add(makeGround(), makeLava(this.sky.shared), makeWater(this.sky.shared));
     this.plants = makePlants(this.scene, this.sky.shared, touch);
     this.mapPicture = drawMap(256);
-    this.npcs = []; this.eggs = []; this.keys = new Set(); this.stick = { x: 0, y: 0 };
-    this.seen = new Set(store.get('seen', [])); this.found = new Set(store.get('eggs', []));
+    this.keys = new Set(); this.stick = { x: 0, y: 0 };
+    this.pace = 1; this.watch = null; this.quiet = 0;
     this.mode = 'menu'; this.camYaw = 2.4; this.camPitch = .16; this.zoom = 1; this.sinceLook = 9; this.clock = 0; this.mapWait = 0;
     this.sound = new Sound(store.get('muted', false));
-    this.addAnimals(); this.addEggs();
+    this.life = new Life(this, touch); this.journal = new Journal(this);
     this.choose(store.get('pick', 'rex'));
     this.resize(); addEventListener('resize', () => this.resize());
     this.bind(); this.updateHud();
@@ -50,58 +44,24 @@ class World {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
   }
 
-  // ---------- Setting up ----------
-  addAnimals() {
-    const r = seeded(3);
-    for (const [key, n, hx, hz, roam] of HERDS) for (let i = 0; i < n; i++) {
-      const young = i > 2 && !SPECIES[key].flies, d = new Dino(key, (young ? .5 : .92) + r() * .16);
-      d.home = { x: hx, z: hz, roam };
-      for (let k = 0; k < 60; k++) {
-        const a = r() * 6.28, q = Math.sqrt(r()) * roam * (.4 + k / 60);
-        d.pos.set(hx + Math.cos(a) * q, 0, hz + Math.sin(a) * q);
-        if (this.canStand(d, d.pos.x, d.pos.z)) break;
-      }
-      d.yaw = d.heading = r() * 6.28; d.timer = r() * 6; d.want = 0; d.alarm = 0;
-      if (SPECIES[key].flies) { d.air = true; d.alt = 22 + r() * 30; d.speed = 12; d.pos.y = Math.max(heightAt(d.pos.x, d.pos.z), 0) + d.alt; }
-      this.place(d, 1); this.scene.add(d.mesh); this.npcs.push(d);
-    }
-  }
-
-  addEggs() {
-    const r = seeded(21), list = [];
-    while (list.length < EGGS) {
-      const x = (r() * 2 - 1) * 330, z = (r() * 2 - 1) * 330, h = heightAt(x, z);
-      if (h < 1.5 || h > 45 || slopeAt(x, z) > .35 || list.some(e => Math.hypot(e.x - x, e.z - z) < 95) || Math.hypot(x, z) < 45) continue;
-      const p = new THREE.Vector3(x, h, z); this.plants.collide(p, 3); p.y = heightAt(p.x, p.z); list.push(p);
-    }
-    const shell = new THREE.SphereGeometry(.75, 24, 18), v = shell.attributes.position;
-    for (let i = 0; i < v.count; i++) if (v.getY(i) > 0) v.setY(i, v.getY(i) * 1.45);
-    shell.computeVertexNormals();
-    const gold = new THREE.MeshStandardMaterial({ color: '#ffc531', roughness: .28, metalness: .35, emissive: '#c26a00', emissiveIntensity: .55 });
-    const twig = new THREE.MeshStandardMaterial({ color: '#8a6238', roughness: 1 });
-    const beam = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      vertexShader: 'varying float vY;void main(){vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying float vY;void main(){gl_FragColor=vec4(1.,.72,.2,.34*pow(1.-vY,1.6));}',
-    });
-    list.forEach((p, i) => {
-      const g = new THREE.Group(), egg = new THREE.Mesh(shell, gold);
-      egg.position.y = 1.15; egg.castShadow = true;
-      for (let k = 0; k < 4; k++) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15 + (k % 2) * .16, .17, 5, 14), twig);
-        ring.position.y = .15 + k * .12; ring.rotation.set(-Math.PI / 2 + (k - 1.5) * .06, (k - 1.5) * .05, k); ring.receiveShadow = true; g.add(ring);
-      }
-      const ray = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 46, 14, 1, true).translate(0, 23, 0), beam);
-      g.add(egg, ray); g.position.copy(p); g.visible = !this.found.has(i);
-      this.scene.add(g); this.eggs.push({ g, egg, i });
-    });
+  // ---------- What the island tells us ----------
+  get playing() { return this.mode === 'play'; }
+  get focus() { return this.watch || this.me; }
+  hear(d, reach = 90) { return this.playing ? clamp(1 - d.pos.distanceTo(this.focus.pos) / reach, 0, 1) : 0; }
+  near(d, kind) { if (this.pace > 4) return; const v = this.hear(d, 40); if (kind === 'gulp') this.sound.gulp(v); else if (kind === 'munch') this.sound.munch(v * .7); else { this.sound.munch(v); this.sound.step(v * .4); } }
+  call(d) { d.roar(); if (this.pace <= 4) this.sound.roar(d.spec.voice * (d.size < .6 ? 1.8 : 1), .45 * this.hear(d, 160)); }
+  onNote(text, at) {
+    const close = !at || (at.pos || at) && Math.hypot((at.pos || at).x - this.focus.pos.x, (at.pos || at).z - this.focus.pos.z) < 130;
+    if (this.playing && (close || /arrived/.test(text)) && !(this.toastTime > 2.5)) this.toast(text);
   }
 
   choose(key) {
     if (!SPECIES[key] || key === 'elasmo') key = 'rex';
-    const old = this.me; if (old) this.scene.remove(old.mesh);
+    const old = this.me; if (old) { this.scene.remove(old.mesh); old.dispose(); old.dead = true; }
     const me = this.me = new Dino(key);
-    me.mesh.frustumCulled = false;
+    me.mesh.frustumCulled = false; this.watch = null;
+    me.food = old ? old.food : .7; me.water = old ? old.water : .6; me.laid = 0;
+    me.diet = me.spec.flies ? 'fish' : me.spec.hunter ? 'meat' : key === 'brachio' ? 'trees' : 'plants';
     if (old) { me.pos.copy(old.pos); me.yaw = old.yaw; } else { me.pos.set(-4, 0, 18); me.yaw = -2.43; /* facing the volcano */ }
     if (!this.canStand(me, me.pos.x, me.pos.z)) me.pos.set(-4, 0, 18);
     this.plants.collide(me.pos, me.radius);
@@ -119,10 +79,10 @@ class World {
     const gameKeys = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.mode === 'play' ? this.pause() : this.play(); return; }
-      if (this.mode !== 'play') return;
+      if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
+      if (this.mode !== 'play' || this.journal.open) return;
       if (gameKeys.includes(e.code)) e.preventDefault();
-      if (!e.repeat) { if (e.code === 'KeyR') this.roar(); if (e.code === 'KeyT') this.skipTime(); if (e.code === 'KeyM') $('mute').click(); }
+      if (!e.repeat) { if (e.code === 'KeyR') this.roar(); if (e.code === 'KeyE') this.startAct(); if (e.code === 'KeyN') this.layEggs(); if (e.code === 'KeyF') this.watchNext(); if (e.code === 'KeyJ') this.journal.show(); if (e.code === 'KeyT') this.skipTime(); if (e.code === 'KeyM') $('mute').click(); }
       this.keys.add(e.code);
     });
     addEventListener('keyup', e => this.keys.delete(e.code));
@@ -161,30 +121,108 @@ class World {
     $('menu').onclick = () => this.pause();
     $('go').onclick = () => this.play();
     $('mute').onclick = () => { this.sound.mute(!this.sound.muted); store.set('muted', this.sound.muted); this.updateHud(); $('mute').blur(); };
-    $('reset').onclick = () => {
-      this.seen.clear(); this.found.clear(); store.set('seen', []); store.set('eggs', []);
-      this.eggs.forEach(e => { e.g.visible = true; }); this.updateHud();
-    };
+    $('act').addEventListener('pointerdown', e => { e.preventDefault(); this.keys.add('KeyE'); this.startAct(); });
+    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('act').addEventListener(n, () => this.keys.delete('KeyE'));
+    $('nest').onclick = () => { this.layEggs(); $('nest').blur(); };
+    $('watch').onclick = () => { this.watchNext(); $('watch').blur(); };
+    $('back').onclick = () => { this.stopWatching(); $('back').blur(); };
+    $('pace').onclick = () => { this.pace = { 1: 4, 4: 12, 12: 1 }[this.pace]; $('pace').textContent = `Speed ${this.pace}×`; $('pace').blur(); };
+    for (const id of ['book', 'book2']) $(id).onclick = () => this.journal.show();
     for (const b of document.querySelectorAll('#picker button')) b.onclick = () => { this.choose(b.dataset.key); this.sound.wake(); this.me.roar(); this.sound.roar(this.me.spec.voice, .6); };
   }
 
   play() {
     this.sound.wake(); this.mode = 'play'; document.body.classList.add('playing');
-    document.activeElement?.blur(); this.camYaw = this.me.yaw + Math.PI; this.camPitch = .22; this.sinceLook = 9;
+    document.activeElement?.blur(); this.camYaw = this.me.yaw + Math.PI; this.camPitch = .22; this.sinceLook = 9; this.look = null; this.updateHud();
     $('go').textContent = 'Keep exploring';
   }
-  pause() { this.mode = 'menu'; this.keys.clear(); document.body.classList.remove('playing'); this.me.speed = 0; this.updateHud(); $('go').focus({ preventScroll: true }); }
+  pause() { this.mode = 'menu'; this.keys.clear(); document.body.classList.remove('playing'); this.me.speed = 0; this.watch = null; this.updateHud(); $('go').focus({ preventScroll: true }); }
   skipTime() { const next = [.3, .5, .735, .98].find(t => t > this.sky.time + .02) ?? .3; this.sky.time = next; }
 
   roar() {
-    const me = this.me; if (this.mode !== 'play' || me.call > .5) return;
+    const me = this.me; if (!this.playing || this.watch || me.call > .5) return;
     me.roar(); this.sound.roar(me.spec.voice);
-    for (const d of this.npcs) {
+    for (const d of this.life.animals) {
       const q = d.pos.distanceTo(me.pos); if (q > 90) continue;
-      if (d.key === me.key) setTimeout(() => { d.roar(); this.sound.roar(d.spec.voice, .5 * (1 - q / 90)); }, 900 + q * 12); // its own kind answers
-      else if (me.spec.hunter && !(d.key === 'rex')) d.alarm = 5;
+      if (d.key === me.key) setTimeout(() => { if (!d.dead) this.call(d); }, 900 + q * 12); // its own kind answers
+      else if (me.spec.hunter && d.need.eats !== 'meat' && !d.spec.flies) { d.alarm = 5; d.foe = me; d.state = 'flee'; }
     }
   }
+
+  // ---------- Eating, drinking and nesting ----------
+  // What the Eat/Drink key would do right now.
+  option() {
+    const me = this.me, L = this.life, { x, z } = me.pos, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw), reach = me.radius + 2.5;
+    if (me.spec.flies && me.air) {
+      if (me.pos.y > 7 || heightAt(x, z) > -.5) return null;
+      const f = L.nearestFish(me); return Math.hypot(f.x - x, f.z - z) < 40 ? { kind: 'fish', label: 'Catch fish', f } : null;
+    }
+    if (me.air) return null;
+    const front = me.model.length * .42;
+    if (me.water < .97 && (heightAt(x, z) < -.1 || heightAt(x + fx * front, z + fz * front) < -.05)) return { kind: 'drink', label: 'Drink' };
+    if (me.diet === 'meat') {
+      let best = null, q = 1e9;
+      for (const b of L.bodies) if (!b.remains && b.meat > 0) { const d = Math.hypot(b.pos.x - x, b.pos.z - z) - b.radius; if (d < reach + front * .6 && d < q) { q = d; best = { kind: 'meat', label: 'Eat', b }; } }
+      if (best) return best;
+      for (const o of L.animals) { const dx = o.pos.x - x, dz = o.pos.z - z, d = Math.hypot(dx, dz) - o.radius; if (d < reach + front * .7 && dx * fx + dz * fz > 0 && d < q && Math.abs(o.pos.y - me.pos.y) < 6) { q = d; best = { kind: 'bite', label: 'Bite', o }; } }
+      return best;
+    }
+    if (me.diet === 'trees') { let t = null, q = 1e9; this.plants.near(x, z, 14, s => { const d = Math.hypot(s.x - x, s.z - z); if (s.tree && !s.tree.fall && d < q) { q = d; t = s.tree; } }); if (t) return { kind: 'tree', label: 'Eat leaves', tr: t }; }
+    const c = cellOf(x, z);
+    if (me.diet !== 'fish' && L.soil[c] && (L.fern[c] || L.grass[c] > .08)) return { kind: 'plant', label: L.fern[c] ? 'Eat ferns' : 'Graze', c };
+    return null;
+  }
+
+  startAct() {
+    const me = this.me; if (!this.playing || this.watch || me.bite > .3) return;
+    const o = this.option(); if (!o) return this.toast({ meat: 'Find an animal or a carcass to eat, or water to drink.', fish: 'Fly low over water to catch fish. Stand by water to drink.', plants: 'Find green ground to eat, or water to drink.', trees: 'Walk up to a tree to eat, or to water to drink.' }[me.diet], 3);
+    if (o.kind === 'bite') {
+      const t = o.o; me.bite = 1; this.sound.munch(1); this.sound.step(.5);
+      t.hp -= (me.key === 'rex' ? .55 : .22) / (t.need.tough * Math.max(.3, t.size)); t.hurt = 6; t.alarm = 5; t.foe = me; t.state = 'flee';
+      if (t.need.guard && t.hp > 0 && Math.random() < .5) { t.bite = 1; me.speed = 0; this.shake = .5; }
+      if (t.hp <= 0) this.life.die(t, 'hunt'); return;
+    }
+    if (o.kind === 'fish') { me.bite = 1; me.food = Math.min(1, me.food + .22); this.life.placeFish(o.f); this.sound.gulp(); return; }
+    me.act = { ...o, t: 1.6, beat: 0 };
+  }
+
+  playerNeeds(dt) {
+    const me = this.me, L = this.life; let graze = 0, bow = 0;
+    me.food = Math.max(0, me.food - dt / 480 * (me.speed > me.spec.walk * 1.3 ? 1.6 : 1)); me.water = Math.max(0, me.water - dt / 400); me.laid = Math.max(0, me.laid - dt);
+    const a = me.act;
+    if (a) {
+      if (this.keys.has('KeyE')) a.t = Math.max(a.t, .4);
+      a.t -= dt; a.beat -= dt; graze = a.kind === 'tree' ? .15 : me.key === 'brachio' && a.kind === 'plant' ? .9 : 1; bow = a.kind === 'tree' ? 0 : 1;
+      if (me.graze > .5 * graze) {
+        if (a.beat < 0) { a.beat = .55; a.kind === 'drink' ? this.sound.gulp() : this.sound.munch(); }
+        if (a.kind === 'drink') me.water = Math.min(1, me.water + dt * .2);
+        else {
+          me.food = Math.min(1, me.food + dt * (a.kind === 'plant' && !L.fern[a.c] ? .09 : .16));
+          if (a.kind === 'meat') { a.b.meat -= dt * .4; if (a.b.meat <= 0) a.t = 0; }
+          if (a.kind === 'tree') { a.tr.eaten = Math.min(1, a.tr.eaten + dt * .08); if (a.tr.eaten >= 1 || a.tr.fall) a.t = 0; }
+          if (a.kind === 'plant') { L.grass[a.c] = Math.max(0, L.grass[a.c] - dt * .08); if (L.fern[a.c] && Math.random() < dt * .22) L.fern[a.c] = 0; if (!L.fern[a.c] && L.grass[a.c] < .05) a.t = 0; }
+        }
+      }
+      if (a.t <= 0) me.act = null;
+    }
+    const k = Math.min(1, dt * 3.5); me.graze = lerp(me.graze, graze, k); me.bow = lerp(me.bow, bow, k);
+  }
+
+  canNest() { const me = this.me; return !this.watch && !me.air && me.food > .6 && me.water > .5 && !me.laid && !me.spec.flies && heightAt(me.pos.x, me.pos.z) > 1 && this.life.animals.length < 95; }
+  layEggs() {
+    if (!this.playing || this.watch) return;
+    if (!this.canNest()) return this.toast(this.me.spec.flies ? 'Only walking animals can nest here.' : this.me.laid ? 'It is too soon for another nest.' : 'Eat and drink well first, then find dry ground to nest.', 3.5);
+    if (this.life.nest(this.me, 2)) { this.me.laid = 150; this.me.food -= .2; this.toast('You laid 2 eggs. They hatch in about a minute, and your young will follow you.', 6); }
+  }
+
+  watchNext(key) {
+    if (!this.playing) return;
+    const list = this.life.animals.filter(d => !key || d.key === key); if (!list.length) return;
+    const p = this.focus.pos, i = list.indexOf(this.watch);
+    this.watch = key && i < 0 || !this.watch ? list.reduce((a, d) => d.pos.distanceTo(p) < a.pos.distanceTo(p) ? d : a) : list[(i + 1) % list.length];
+    this.me.act = null; this.keys.clear(); this.look = null; this.camPitch = .2; this.lostAt = 0; this.updateHud();
+  }
+  stopWatching() { if (!this.watch) return; this.watch = null; this.look = null; this.camYaw = this.me.yaw + Math.PI; this.updateHud(); }
 
   // ---------- Movement ----------
   canStand(d, x, z) {
@@ -204,7 +242,7 @@ class World {
     else { d.speed = 0; ok = false; }
     if (!d.spec.swims && !(d.air && d.pos.y > heightAt(d.pos.x, d.pos.z) + 9)) {
       const bx = d.pos.x, bz = d.pos.z;
-      this.plants.collide(d.pos, d.radius * .7);
+      this.plants.collide(d.pos, d.radius * (d.water < .2 && d !== this.me ? .25 : .7)); // a thirsty animal shoulders through
       if (!this.canStand(d, d.pos.x, d.pos.z)) { d.pos.x = bx; d.pos.z = bz; }
     }
     return ok;
@@ -226,9 +264,11 @@ class World {
     let x = this.stick.x + (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0);
     let y = this.stick.y + (has('KeyW', 'ArrowUp') ? 1 : 0) - (has('KeyS', 'ArrowDown') ? 1 : 0);
     const push = Math.min(1, Math.hypot(x, y)), fast = has('ShiftLeft', 'ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85;
-    let want = push > .12 ? (fast ? s.run : s.walk) * (me.air && s.flies ? 1 : Math.max(.5, push)) : 0;
+    if (push > .12 || has('Space')) me.act = null;
+    let want = push > .12 && !me.act ? (fast ? s.run : s.walk) * (me.air && s.flies ? 1 : Math.max(.5, push)) : 0;
     if (me.air && s.flies && !fast && want) want = 16;
     const floor = Math.max(heightAt(me.pos.x, me.pos.z), s.flies ? 0 : -99);
+    if (!me.food || !me.water) want *= .6; // weak from hunger or thirst
     if (!me.air && floor < -.4) want *= .65; // wading is slow
     let turn = 0;
     if (want) {
@@ -270,83 +310,48 @@ class World {
 
   thump(d, vol) { this.sound.step(clamp(d.radius / 2, .1, 1) * vol * 1.6); if (d.radius > 1.7) this.shake = Math.max(this.shake || 0, vol * .35); }
 
-  moveAnimal(d, dt) {
-    const s = d.spec, me = this.me, dx = d.pos.x - me.pos.x, dz = d.pos.z - me.pos.z, near = Math.hypot(dx, dz), playing = this.mode === 'play';
-    d.timer -= dt; d.alarm = Math.max(0, d.alarm - dt);
-    const hx = d.home.x - d.pos.x, hz = d.home.z - d.pos.z, away = Math.hypot(hx, hz);
-    if (s.flies) {
-      if (d.timer < 0) { d.timer = 3 + Math.random() * 6; d.heading += (Math.random() - .5) * 1.6; d.climb = Math.random() < .45; }
-      if (away > d.home.roam) d.heading = Math.atan2(hx, hz) + .4;
-      const alt = Math.max(heightAt(d.pos.x + Math.sin(d.yaw) * 20, d.pos.z + Math.cos(d.yaw) * 20), heightAt(d.pos.x, d.pos.z), 0) + d.alt - d.pos.y;
-      d.vy = lerp(d.vy, clamp(alt * .3, -4, 7) + (d.climb ? 1 : -1), dt); d.pos.y += d.vy * dt;
-      d.flap = lerp(d.flap, d.climb || alt > 6 ? .85 : .06, dt * 2); d.want = 13;
-    } else {
-      if (playing && me.spec.hunter && !s.hunter && !s.swims && near < 13 + me.radius * 3 && me.speed > 9 && !me.air) d.alarm = Math.max(d.alarm, 2.5);
-      if (d.timer < 0) {
-        const go = Math.random() < (s.swims ? .9 : .55);
-        d.timer = go ? 5 + Math.random() * 8 : 4 + Math.random() * 9; d.want = go ? s.walk * (.55 + Math.random() * .4) * d.size : 0;
-        if (go) d.heading += (Math.random() - .5) * 2.4;
-        d.eating = !go && !s.hunter && Math.random() < .75;
-        if (!go && Math.random() < .16 && near < 160) { d.roar(); if (playing) this.sound.roar(s.voice, .3 * (1 - near / 160)); }
-      }
-      if (d.alarm > 0) { d.heading = Math.atan2(dx, dz) + Math.sin(d.home.x + d.t * .5) * .3; d.want = s.run * .85 * d.size; d.timer = 1; d.eating = false; }
-      else if (d.want > s.walk * d.size) d.want = s.walk * d.size * .7;
-      else if (away > d.home.roam && d.want) d.heading = Math.atan2(hx, hz);
-      if (d.want) { // look ahead for water and cliffs
-        const see = 7 + d.speed * .7, free = a => this.canStand(d, d.pos.x + Math.sin(a) * see, d.pos.z + Math.cos(a) * see) && (s.swims || heightAt(d.pos.x + Math.sin(a) * see, d.pos.z + Math.cos(a) * see) > -.6);
-        if (!free(d.heading)) for (const a of [.6, -.6, 1.2, -1.2, 1.9, -1.9, 3.1]) if (free(d.heading + a)) { d.heading += a; break; }
-      }
-    }
-    const off = d.want ? angleTo(d.yaw, d.heading) : 0, rate = (s.flies ? .7 : d.alarm ? 2.6 : 1) * dt, turn = clamp(off, -rate, rate);
-    d.yaw += turn; d.turn = lerp(d.turn, clamp(turn / dt * .7, -1, 1), Math.min(1, dt * 3));
-    d.speed = lerp(d.speed, d.want, Math.min(1, dt * 1.6)); if (d.speed < .04) d.speed = 0;
-    d.graze = lerp(d.graze, d.eating && d.speed < .5 ? (d.key === 'brachio' ? .25 : 1) : 0, Math.min(1, dt * 1.2));
-    this.walk(d, dt);
-    const min = (d.radius + me.radius) * .85;
-    if (near < min && Math.abs(d.pos.y - me.pos.y) < 5) { // bodies push apart, the lighter one gives way more
-      const share = me.radius / (me.radius + d.radius), k = (min - near) / (near || 1), a = { x: d.pos.x + dx * k * share, z: d.pos.z + dz * k * share };
-      if (this.canStand(d, a.x, a.z)) { d.pos.x = a.x; d.pos.z = a.z; }
-      const b = { x: me.pos.x - dx * k * (1 - share), z: me.pos.z - dz * k * (1 - share) };
-      if (this.canStand(me, b.x, b.z)) { me.pos.x = b.x; me.pos.z = b.z; }
-    }
-    this.place(d, Math.min(1, dt * 8));
-  }
-
   // ---------- Frame ----------
   step(dt) {
     this.clock += dt;
-    const me = this.me, playing = this.mode === 'play';
-    if (playing) this.movePlayer(dt); else { me.speed = 0; me.turn = 0; if (me.air && !me.spec.flies) me.air = false; me.flap = .3; this.place(me, 1); }
+    const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
+    if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
+    if (playing && !this.watch) { this.movePlayer(dt); this.playerNeeds(dt); }
+    else { me.speed = 0; me.turn = 0; if (me.air && !me.spec.flies) me.air = false; me.flap = .3; this.place(me, 1); }
     me.animate(dt);
-    this.npcs.forEach((d, i) => {
-      const far = Math.hypot(d.pos.x - this.camera.position.x, d.pos.z - this.camera.position.z);
-      d.mesh.visible = far < 620;
-      if (far < 260 || (i + this.frame) % 4 === 0) { const q = far < 260 ? dt : Math.min(dt * 4, .15); this.moveAnimal(d, q); if (d.mesh.visible) d.animate(q); }
-      if (playing && !this.seen.has(d.key) && far < 48) this.meet(d.key);
-    });
+    // World time can run faster than the player's.
+    const total = dt * this.pace, n = Math.ceil(total / .08);
+    for (let i = 0; i < n; i++) L.step(total / n, this.sky.day);
     this.frame = (this.frame || 0) + 1;
-    for (const e of this.eggs) if (e.g.visible) {
-      e.egg.rotation.y += dt; e.egg.position.y = 1.2 + Math.sin(this.clock * 2 + e.i) * .15;
-      const p = e.g.position;
-      if (playing && Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < me.radius + 2.4 && Math.abs(p.y - me.pos.y) < 6) this.takeEgg(e);
-    }
+    L.animals.forEach((d, i) => {
+      const far = Math.hypot(d.pos.x - cam.x, d.pos.z - cam.z); d.mesh.visible = far < 620;
+      if (far < 280) d.animate(Math.min(total, .12)); else if (d.mesh.visible && (i + this.frame) % 4 === 0) d.animate(Math.min(total * 4, .15));
+      if (playing && d.key === 'rex' && this.pace === 1 && d.size > .6 && d.speed > 1) { const b = Math.floor(d.phase / Math.PI), v = this.hear(d, 60); if (b !== d.beat && v) { this.sound.step(v * .5); this.shake = Math.max(this.shake || 0, v * .16); } d.beat = b; } // you feel it before you see it
+    });
+    for (const b of L.bodies) if (!b.remains) L.lay(b);
+    L.smallLife(dt, here, this.sky.day);
+    if ((this.patchWait = (this.patchWait || 0) - dt) < 0) { L.drawPatches(here, .15 * this.pace); this.patchWait = .15; }
+    this.sky.rain = L.rain; this.sound.rain(playing ? L.rain : 0);
+    if (L.rain > .7 && Math.random() < dt / 13) { this.sky.flash = 1; setTimeout(() => this.playing && this.sound.thunder(), 500 + Math.random() * 1800); }
+    if (this.watch?.dead && (this.lostAt += dt) > 6) { const k = this.watch.key; this.watch = null; this.watchNext(this.life.count(k) ? k : undefined); }
+    if ((this.hudWait = (this.hudWait || 0) - dt) < 0) { this.hudWait = .2; if (playing) this.liveHud(); }
+    if ((this.bookWait = (this.bookWait || 0) - dt) < 0) { this.bookWait = .5; this.journal.draw(); }
     this.moveCamera(dt);
-    this.sky.update(dt, this.camera, me.pos);
+    this.sky.update(dt, this.camera, this.focus.pos, this.pace);
     this.plants.update(this.camera.position.x, this.camera.position.z);
-    this.sound.ambience(dt, this.sky.day);
+    if (L.rain < .3) this.sound.ambience(dt, this.sky.day);
     if ((this.mapWait -= dt) < 0) { this.mapWait = .1; if (playing) this.drawMinimap(); }
     if (this.toastTime > 0 && (this.toastTime -= dt) <= 0) $('toast').classList.remove('on');
   }
 
   moveCamera(dt) {
-    const me = this.me, c = this.camera, menu = this.mode !== 'play', tall = me.height, wideMenu = innerWidth > 900;
+    const me = this.focus, c = this.camera, menu = this.mode !== 'play', tall = me.height, wideMenu = innerWidth > 900;
     this.sinceLook += dt;
     if (menu) this.camYaw += dt * .1;
     else if (me.speed > 1 && this.sinceLook > 1.2) { // drift behind while walking, but not when walking at the camera
       const off = angleTo(this.camYaw, me.yaw + Math.PI);
       if (Math.abs(off) < 2.4) this.camYaw += off * Math.min(1, dt * .95);
     }
-    const size = Math.max(tall, me.model.length * .42), dist = (menu ? size * (wideMenu ? 1.9 : 2.7) + 2 : size * 1.75 + 3) * (menu ? 1 : this.zoom), pitch = menu ? .1 : this.camPitch;
+    const size = Math.max(tall, me.model.length * .42), dist = (menu ? size * (wideMenu ? 1.9 : 2.7) + 2 : size * 1.75 + (this.watch ? 5 : 3)) * (menu ? 1 : this.zoom), pitch = menu ? .1 : this.camPitch;
     const goal = this.look ||= me.pos.clone();
     const target = new THREE.Vector3(me.pos.x, me.pos.y + tall * (menu ? .5 : .78), me.pos.z);
     if (goal.distanceTo(target) > 60) goal.copy(target); else goal.lerp(target, 1 - Math.exp(-dt * 11));
@@ -360,27 +365,24 @@ class World {
   }
 
   // ---------- Progress ----------
-  toast(title, text) { $('toastTitle').textContent = title; $('toastText').textContent = text; $('toast').classList.add('on'); this.toastTime = 6; }
-  meet(key) {
-    if (this.toastTime > 3) return; // one discovery at a time
-    this.seen.add(key); store.set('seen', [...this.seen]);
-    this.sound.found(); this.toast(SPECIES[key].name, SPECIES[key].fact); this.updateHud();
-  }
-  takeEgg(e) {
-    e.g.visible = false; this.found.add(e.i); store.set('eggs', [...this.found]); this.sound.egg(); this.updateHud();
-    const left = EGGS - this.found.size;
-    this.toast(left ? 'Golden egg!' : 'All 12 eggs found!', left ? `${left} still hidden. Look for the beams of light.` : 'The whole island knows your name. Keep exploring as long as you like.');
-  }
+  toast(text, time = 5) { $('toast').textContent = text; $('toast').classList.add('on'); this.toastTime = time; }
   updateHud() {
-    const all = Object.keys(SPECIES);
-    $('eggs').textContent = `${this.found.size} of ${EGGS} eggs`; $('species').textContent = `${this.seen.size} of ${all.length} animals met`;
     $('mute').textContent = this.sound.muted ? 'Sound off' : 'Sound on';
-    $('progress').textContent = `So far: ${this.found.size} of ${EGGS} golden eggs, ${this.seen.size} of ${all.length} animals met.`;
-    $('reset').hidden = !(this.found.size || this.seen.size);
+    document.body.classList.toggle('watching', !!this.watch); if (this.mode === 'play') this.liveHud();
+  }
+  liveHud() {
+    const f = this.focus, w = this.watch, put = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+    put('who', w ? f.spec.name : `You: ${f.spec.short}`);
+    const o = w ? null : this.option();
+    put('doing', w ? (f.dead ? { age: 'Died of old age', hunt: 'Killed by hunters', thirst: 'Died of thirst', hunger: 'Starved' }[f.dead] : `${f.mother && f.state === 'follow' && f.mother === this.me ? 'Following you' : WORDS[f.state]}, ${f.age < .2 ? 'young' : f.age > .8 ? 'old' : 'adult'} ${f.female ? 'female' : 'male'}`)
+      : !f.food ? 'Weak from hunger' : !f.water ? 'Weak from thirst' : f.act ? (f.act.kind === 'drink' ? 'Drinking' : 'Eating') : f.food < .25 ? 'Hungry' : f.water < .25 ? 'Thirsty' : 'Feeling well');
+    for (const [id, v] of [['food', f.food], ['water', f.spec.swims || w && f.spec.flies ? 1 : f.water]]) { const e = $(id), q = Math.round(clamp(f.dead ? 0 : v, 0, 1) * 100); e.firstElementChild.style.width = q + '%'; e.setAttribute('aria-valuenow', q); e.classList.toggle('low', q < 25); }
+    $('act').hidden = !!w || !o; if (o) put('act', touch ? o.label : `${o.label} (E)`);
+    $('nest').hidden = !!w || !this.canNest();
   }
 
   drawMinimap() {
-    const cv = $('map'), x = cv.getContext('2d'), S = cv.width, me = this.me, span = 330, k = S / span, u = 256 / (HALF * 2);
+    const cv = $('map'), x = cv.getContext('2d'), S = cv.width, me = this.focus, span = 330, k = S / span, u = 256 / (HALF * 2);
     x.save(); x.fillStyle = '#1c5f7c'; x.fillRect(0, 0, S, S);
     x.drawImage(this.mapPicture, S / 2 - (me.pos.x + HALF) * k, S / 2 - (me.pos.z + HALF) * k, 256 / u * k, 256 / u * k);
     const dot = (p, r, color, clip) => {
@@ -388,8 +390,11 @@ class World {
       if (d > m) { if (!clip) return; a *= m / d; b *= m / d; r *= .8; }
       x.beginPath(); x.arc(S / 2 + a, S / 2 + b, r, 0, 7); x.fillStyle = color; x.fill(); x.lineWidth = 2; x.strokeStyle = '#13261c'; x.stroke();
     };
-    for (const d of this.npcs) dot(d.pos, 4, d.spec.hunter ? '#ff5a3c' : '#fff3d1');
-    for (const e of this.eggs) if (e.g.visible) dot(e.g.position, 6.5, '#ffc531', true);
+    x.fillStyle = '#b7e04faa'; const c0 = 10 * k; // living fern patches
+    for (let c = 0; c < this.life.fern.length; c++) if (this.life.fern[c]) x.fillRect(S / 2 + (c % 90 * 10 - HALF - me.pos.x) * k, S / 2 + (Math.floor(c / 90) * 10 - HALF - me.pos.z) * k, c0, c0);
+    for (const b of this.life.bodies) if (!b.remains) dot(b.pos, 4, '#8d8995');
+    for (const d of this.life.animals) dot(d.pos, d.size < .6 ? 3 : 4.5, d.spec.hunter ? '#ff5a3c' : '#fff3d1');
+    for (const n of this.life.nests) dot(n, 4.5, '#ffc531');
     x.translate(S / 2, S / 2); x.rotate(Math.PI - me.yaw);
     x.beginPath(); x.moveTo(0, -14); x.lineTo(10, 11); x.lineTo(0, 5); x.lineTo(-10, 11); x.closePath();
     x.fillStyle = '#fff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#13261c'; x.stroke(); x.restore();

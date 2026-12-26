@@ -21,6 +21,7 @@ export class Sky {
       uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uDay: { value: 1 }, uFog: { value: .0017 },
     };
+    this.rain = 0; this.flash = 0;
     this.time = .3; // 0 = midnight, .25 = sunrise, .5 = noon, .75 = sunset
     this.scene = scene;
     scene.fog = new THREE.FogExp2(0xffffff, .0017);
@@ -66,11 +67,22 @@ export class Sky {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.flies = new THREE.Points(g, new THREE.PointsMaterial({ map: tex, color: 0xe6ff7a, size: .5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.flies.frustumCulled = false; scene.add(this.flies);
+
+    // Rain: falling streaks in a box that travels with the camera.
+    const N = light ? 900 : 2200, a = new Float32Array(N * 6), end = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) { const p = [(Math.random() - .5) * 70, Math.random() * 40, (Math.random() - .5) * 70]; a.set([...p, ...p], i * 6); end[i * 2 + 1] = 1; }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(a, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
+    this.drops = new THREE.LineSegments(rg, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uTime: this.shared.uTime, uWet: { value: 0 } },
+      vertexShader: 'attribute float aEnd;uniform float uTime;varying float vA;void main(){vec3 p=position;p.y=mod(p.y-uTime*34.,40.)-20.+aEnd*.9;p.x+=aEnd*.12;vA=aEnd;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+      fragmentShader: 'uniform float uWet;varying float vA;void main(){gl_FragColor=vec4(.75,.85,.9,uWet*.42*(1.-vA*.7));}',
+    }));
+    this.drops.frustumCulled = false; this.drops.visible = false; scene.add(this.drops);
   }
 
-  update(dt, camera, focus) {
+  update(dt, camera, focus, pace = 1) {
     const u = this.shared; u.uTime.value += dt;
-    this.time = (this.time + dt / 420) % 1; // a day lasts seven minutes
+    this.time = (this.time + dt * pace / 420) % 1; // a day lasts seven minutes
     const a = (this.time - .25) * Math.PI * 2, up = Math.sin(a);
     const day = smooth(-.12, .22, up), dusk = smooth(-.22, .02, up) * (1 - smooth(.08, .45, up));
     const mix = k => NIGHT[k].clone().lerp(DAY[k], day).lerp(DUSK[k], dusk * .85);
@@ -78,10 +90,15 @@ export class Sky {
     if (up < -.06) dir.set(-Math.cos(a), -up, -.45).normalize(); // the moon takes over
     u.uZenith.value.copy(mix('zenith')); u.uHorizon.value.copy(mix('horizon')); u.uSunColor.value.copy(mix('sun')); u.uDay.value = day;
     this.day = day;
+    // Rain clouds grey the sky; lightning lights it for a moment.
+    const wet = this.rain, grey = C('#66757c').multiplyScalar(.12 + .88 * day);
+    this.flash = Math.max(0, this.flash - dt * 3.5);
+    for (const k of ['uZenith', 'uHorizon']) u[k].value.lerp(grey, wet * .82).lerp(C('#dfe8ff'), this.flash * .6);
+    u.uSunColor.value.multiplyScalar(1 - wet * .75); u.uFog.value = this.scene.fog.density = lerp(.0017, .0036, wet);
     this.scene.fog.color.copy(u.uHorizon.value);
     this.sun.color.copy(u.uSunColor.value);
-    this.sun.intensity = lerp(1.1, 3.6, day) * smooth(-.02, .12, Math.max(dir.y, .02) + .02) * (Math.abs(up + .06) < .04 ? .6 : 1);
-    this.hemi.color.copy(mix('hemi')); this.hemi.groundColor.copy(mix('soil')); this.hemi.intensity = lerp(1.1, 1.7, day);
+    this.sun.intensity = lerp(1.1, 3.6, day) * smooth(-.02, .12, Math.max(dir.y, .02) + .02) * (Math.abs(up + .06) < .04 ? .6 : 1) + this.flash * 2;
+    this.hemi.color.copy(mix('hemi')); this.hemi.groundColor.copy(mix('soil')); this.hemi.intensity = lerp(1.1, 1.7, day) + this.flash * 3;
     const reach = this.reach || 60, cam = this.sun.shadow.camera;
     if (cam.right !== reach) { cam.left = cam.bottom = -reach; cam.right = cam.top = reach; cam.near = 1; cam.far = 420; cam.updateProjectionMatrix(); }
     const step = reach * 2 / this.sun.shadow.mapSize.x * 8; // whole steps keep shadow edges from crawling
@@ -97,6 +114,8 @@ export class Sky {
       s.material.color.set('#54494b').lerp(u.uHorizon.value, t * .55).multiplyScalar(lerp(.3, 1, day));
       if (t < .13) s.material.color.lerp(C('#ff7a30'), (1 - t / .13) * .8);
     }
+    this.drops.visible = wet > .03;
+    if (this.drops.visible) { this.drops.position.copy(camera.position); this.drops.material.uniforms.uWet.value = wet; }
     this.flies.position.set(focus.x, heightAt(focus.x, focus.z), focus.z);
     this.flies.rotation.y = u.uTime.value * .02;
     this.flies.material.opacity = clamp(1 - day * 1.6, 0, 1) * (.65 + .35 * Math.sin(u.uTime.value * 2));
