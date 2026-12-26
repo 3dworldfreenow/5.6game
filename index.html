@@ -2,62 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Dino Jungle</title>
-<meta name="claude:search" content="Dino Jungle is an endless runner game set in a prehistoric jungle. The player steers an orange T-rex that jumps and ducks past logs, tar pits, triceratops and pterodactyls, collecting eggs to trigger a rampage. Illustrated golden-hour jungle with a smoking volcano. Similar to the browser dinosaur game.">
+<title>Dino World</title>
+<meta name="claude:search" content="Dino World is a 3D open-world dinosaur game in the browser. The player walks, runs, swims or flies around a prehistoric jungle island with a smoking volcano as a T. rex, raptor, Triceratops, Pteranodon or other animal, meets herds and collects golden eggs. Third-person exploration with day and night. Similar to a Jurassic safari simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Rammetto+One&display=swap">
 <style>
-:root{color-scheme:light;--ink:#173127;--bone:#fff3d1;--rust:#d9481c;--leaf:#1d5a43}
+:root{color-scheme:dark;--ink:#13261c;--bone:#fff3d1;--rust:#d9481c;--gold:#ffc531}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#2b8078}
-body{font:700 17px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
-#game,#game canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-h1,h2,.big{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
-button{font:900 17px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bone);border:3px solid var(--ink);border-radius:14px;min-height:46px;min-width:46px;padding:6px 16px;cursor:pointer;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#17352c}
+body{font:700 17px/1.45 Nunito,system-ui,sans-serif;color:var(--bone);user-select:none;-webkit-user-select:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view.drag{cursor:grabbing}
+h1,#go,#toastTitle{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:900 16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bone);border:3px solid var(--ink);border-radius:13px;min-height:44px;padding:5px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#fff}button:active{transform:translateY(2px)}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}
-button:active{transform:translateY(2px)}
-button:disabled{opacity:.7;cursor:wait}
-#hud{position:absolute;inset:12px 14px auto;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--bone);text-shadow:0 2px 0 var(--ink),0 0 6px #173127aa;pointer-events:none}
-#hud button{pointer-events:auto;text-shadow:none}
-#score{font-size:28px;min-width:3.6em}
-#hearts{display:flex;gap:4px}
-#hearts svg{width:28px;height:28px;stroke:var(--ink);stroke-width:2.5;fill:#e5372c}
-#hearts svg.lost{fill:#17312799}
-#rage{width:130px}
-#bar{height:14px;border:3px solid var(--ink);border-radius:9px;background:#173127aa;overflow:hidden}
-#fill{height:100%;width:0;background:#ffc53d}
-#hud .right{margin-left:auto;display:flex;gap:8px}
-#panel{position:absolute;inset:0;display:grid;place-items:start center;padding:max(76px,11vh) 16px 16px;overflow:auto;text-align:center;pointer-events:none}
-#panel>div{pointer-events:auto;max-width:760px}
-h1{font-size:clamp(40px,8vw,76px);color:var(--bone);text-shadow:0 3px 0 var(--ink),0 6px 0 var(--ink),0 0 22px #17312788}
-#msg{color:var(--bone);margin:14px 0 18px;font-size:19px;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
-#go{background:var(--rust);color:#fff;font:400 22px "Rammetto One","Arial Black",sans-serif;padding:12px 32px;box-shadow:0 5px 0 var(--ink)}
-#keys{color:var(--bone);margin:18px 0 0;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
-#pads{position:absolute;inset:auto 16px 20px;display:none;justify-content:space-between;pointer-events:none}
-#pads button{pointer-events:auto;width:108px;height:72px;opacity:.88}
-@media(pointer:coarse){#pads.on{display:flex}}
-@media(max-width:520px){#panel{padding-top:128px}#hud{gap:8px 12px}#score{font-size:24px}#rage{width:112px}#hearts svg{width:24px;height:24px}}
-@media(max-height:430px){#panel{padding-top:60px}h1{font-size:38px}#msg{margin:8px 0 10px;font-size:16px}#keys{margin-top:12px;font-size:15px}}
+#panel{position:absolute;inset:0 auto 0 0;width:min(470px,100%);padding:28px 30px;overflow:auto;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,#0f2a21f2 60%,#0f2a2100);padding-right:80px}
+#panel>*{flex:none}
+h1{font-size:clamp(40px,6vw,60px)}
+p{margin:12px 0}
+#picker{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+#picker button[aria-pressed=true]{background:var(--gold)}
+#fact{min-height:3em;margin:10px 0}@media(max-width:900px){#fact{min-height:0}}
+#go{align-self:start;background:var(--rust);color:#fff;font-size:21px;padding:12px 26px;border-radius:15px}
+#go:hover{background:#ec5a2b}#go:disabled{opacity:.75;cursor:wait}
+#keys{font-size:15px;columns:2;column-gap:16px;margin:18px 0 0;padding:0;list-style:none}
+#progress{font-size:15px;margin:14px 0 8px}
+#more{display:flex;gap:16px;align-items:center;font-size:15px}#more a{color:var(--gold);padding:10px 0}
+#reset{font-size:14px}
+#hud{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}
+.playing #hud{opacity:1;visibility:visible}.playing #panel{display:none}
+#hud button,#stick{pointer-events:auto}
+#count{position:absolute;left:18px;top:14px;font-size:18px;text-shadow:0 2px 0 var(--ink),0 0 7px var(--ink)}
+#eggs{font:400 24px/1.2 "Rammetto One","Arial Black",sans-serif}
+#tools{position:absolute;right:16px;top:14px;display:flex;flex-direction:column;align-items:end;gap:10px}
+#map{width:168px;height:168px;border-radius:50%;border:4px solid var(--ink);display:block}
+#tools div{display:flex;gap:8px}
+#toast{position:absolute;left:50%;bottom:28px;transform:translate(-50%,30px);opacity:0;transition:.35s;width:min(440px,calc(100% - 32px));background:var(--bone);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:12px 18px;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toastTitle{font-size:21px;margin-bottom:3px}
+#stick,#acts{display:none;position:absolute;bottom:22px}
+#stick{left:20px;width:132px;height:132px;border-radius:50%;background:#13261c77;border:3px solid #fff3d199;touch-action:none}
+#stick i{position:absolute;inset:36px;border-radius:50%;background:var(--bone);border:3px solid var(--ink)}
+#acts{right:18px;flex-direction:column;gap:12px}#acts button{width:104px;height:62px;opacity:.92;touch-action:none}
+@media(pointer:coarse){#stick{display:block}#acts{display:flex}#toast{bottom:auto;top:204px}#map{width:118px;height:118px}#keys{display:none}}
+@media(max-width:900px) and (orientation:portrait){#panel{inset:auto 0 0;width:100%;max-height:66%;justify-content:flex-start;padding:60px 18px 18px;background:linear-gradient(0deg,#0f2a21f7 78%,#0f2a2100)}h1{font-size:38px}p{margin:8px 0}#picker{gap:6px}#picker button{padding:4px 10px;font-size:15px}}
+@media(max-height:560px) and (orientation:landscape){#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:12px;bottom:auto}#map{width:92px;height:92px}#stick{width:112px;height:112px}#stick i{inset:30px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
-<div id="game" aria-label="Dino Jungle game"></div>
+<canvas id="view" aria-label="3D view of the dinosaur island"></canvas>
 <div id="hud">
-  <div id="score" class="big">0</div>
-  <div id="hearts" role="img" aria-label="3 lives left"></div>
-  <div id="rage"><div id="rageText">Eggs 0 of 10</div><div id="bar"><div id="fill"></div></div></div>
-  <div class="right"><button id="mute" aria-pressed="false">Sound on</button><button id="pause" hidden>Pause</button></div>
+  <div id="count"><div id="eggs"></div><div id="species"></div></div>
+  <div id="tools"><canvas id="map" width="256" height="256" role="img" aria-label="Map. Gold dots are eggs, red dots are hunters."></canvas>
+    <div><button id="time">Time</button><button id="menu">Menu</button></div></div>
+  <div id="toast" role="status"><div id="toastTitle"></div><div id="toastText"></div></div>
+  <div id="stick"><i></i></div>
+  <div id="acts"><button id="roar">Roar</button><button id="jump">Jump</button></div>
 </div>
-<div id="panel"><div>
-  <h1 id="title">Dino Jungle</h1>
-  <p id="msg" aria-live="polite">Run, little rex. Grab 10 eggs to go on a rampage and smash everything.</p>
-  <button id="go" disabled>Loading…</button>
-  <p id="keys">Jump: Space, ↑ or tap (hold to go higher)<br>Duck: ↓ or the Duck button &nbsp; Pause: P</p>
-</div></div>
-<div id="pads"><button id="duck">Duck</button><button id="jump">Jump</button></div>
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script src="art.js"></script>
-<script src="game.js"></script>
+<main id="panel">
+  <h1>Dino World</h1>
+  <p id="lead">Explore a living dinosaur island. Meet every animal and find 12 golden eggs.</p>
+  <div id="picker" role="group" aria-label="Choose your animal"></div>
+  <p id="fact"></p>
+  <button id="go" disabled>Growing the jungle…</button>
+  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>R: roar</li><li>Drag: look around</li><li>Scroll: zoom</li><li>T: change time of day</li><li>P: menu</li></ul>
+  <p id="progress"></p>
+  <div id="more"><button id="mute">Sound on</button><button id="reset" hidden>Reset progress</button><a href="runner/index.html">2D runner game</a></div>
+</main>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dino Jungle</title>
+<meta name="claude:search" content="Dino Jungle is an endless runner game set in a prehistoric jungle. The player steers an orange T-rex that jumps and ducks past logs, tar pits, triceratops and pterodactyls, collecting eggs to trigger a rampage. Illustrated golden-hour jungle with a smoking volcano. Similar to the browser dinosaur game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Rammetto+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#173127;--bone:#fff3d1;--rust:#d9481c;--leaf:#1d5a43}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b8078}
+body{font:700 17px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+#game,#game canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+h1,h2,.big{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:900 17px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bone);border:3px solid var(--ink);border-radius:14px;min-height:46px;min-width:46px;padding:6px 16px;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.7;cursor:wait}
+#hud{position:absolute;inset:12px 14px auto;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--bone);text-shadow:0 2px 0 var(--ink),0 0 6px #173127aa;pointer-events:none}
+#hud button{pointer-events:auto;text-shadow:none}
+#score{font-size:28px;min-width:3.6em}
+#hearts{display:flex;gap:4px}
+#hearts svg{width:28px;height:28px;stroke:var(--ink);stroke-width:2.5;fill:#e5372c}
+#hearts svg.lost{fill:#17312799}
+#rage{width:130px}
+#bar{height:14px;border:3px solid var(--ink);border-radius:9px;background:#173127aa;overflow:hidden}
+#fill{height:100%;width:0;background:#ffc53d}
+#hud .right{margin-left:auto;display:flex;gap:8px}
+#panel{position:absolute;inset:0;display:grid;place-items:start center;padding:max(76px,11vh) 16px 16px;overflow:auto;text-align:center;pointer-events:none}
+#panel>div{pointer-events:auto;max-width:760px}
+h1{font-size:clamp(40px,8vw,76px);color:var(--bone);text-shadow:0 3px 0 var(--ink),0 6px 0 var(--ink),0 0 22px #17312788}
+#msg{color:var(--bone);margin:14px 0 18px;font-size:19px;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
+#go{background:var(--rust);color:#fff;font:400 22px "Rammetto One","Arial Black",sans-serif;padding:12px 32px;box-shadow:0 5px 0 var(--ink)}
+#keys{color:var(--bone);margin:18px 0 0;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
+#pads{position:absolute;inset:auto 16px 20px;display:none;justify-content:space-between;pointer-events:none}
+#pads button{pointer-events:auto;width:108px;height:72px;opacity:.88}
+@media(pointer:coarse){#pads.on{display:flex}}
+@media(max-width:520px){#panel{padding-top:128px}#hud{gap:8px 12px}#score{font-size:24px}#rage{width:112px}#hearts svg{width:24px;height:24px}}
+@media(max-height:430px){#panel{padding-top:60px}h1{font-size:38px}#msg{margin:8px 0 10px;font-size:16px}#keys{margin-top:12px;font-size:15px}}
+</style>
+</head>
+<body>
+<div id="game" aria-label="Dino Jungle game"></div>
+<div id="hud">
+  <div id="score" class="big">0</div>
+  <div id="hearts" role="img" aria-label="3 lives left"></div>
+  <div id="rage"><div id="rageText">Eggs 0 of 10</div><div id="bar"><div id="fill"></div></div></div>
+  <div class="right"><button id="mute" aria-pressed="false">Sound on</button><button id="pause" hidden>Pause</button></div>
+</div>
+<div id="panel"><div>
+  <h1 id="title">Dino Jungle</h1>
+  <p id="msg" aria-live="polite">Run, little rex. Grab 10 eggs to go on a rampage and smash everything.</p>
+  <button id="go" disabled>Loading…</button>
+  <p id="keys">Jump: Space, ↑ or tap (hold to go higher)<br>Duck: ↓ or the Duck button &nbsp; Pause: P</p>
+</div></div>
+<div id="pads"><button id="duck">Duck</button><button id="jump">Jump</button></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
