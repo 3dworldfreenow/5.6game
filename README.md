@@ -1,10 +1,12 @@
 # Dino World
 
+**Play it: <https://3dworldfreenow.github.io/5.6game/>**
+
 A 3D prehistoric island you can explore in the browser, built with [Three.js](https://threejs.org). Choose one of eight animals, meet the herds and find 12 golden eggs. All models, plants, terrain and sounds are made in code.
 
-## Host it on GitHub Pages
+## Hosting
 
-In this repository on GitHub: **Settings → Pages → Source: Deploy from a branch**, choose the branch, keep `/ (root)`, and press **Save**. After a minute or two the game is at <https://3dworldfreenow.github.io/5.6game/>.
+GitHub Pages serves this branch from `/ (root)`. Every push updates the live game after a minute or two.
 
 ## Run it on your computer
 
