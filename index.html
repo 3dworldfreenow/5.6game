@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <title>Dino World</title>
 <meta name="claude:search" content="Dino World is a 3D dinosaur world in the browser. A living prehistoric island where animals eat, drink, hunt, sleep, nest and grow old, trees grow and fall, and plants spread by Conway's Game of Life. The player roams as a T. rex, raptor, Pteranodon or other animal, or just watches. Free exploration and ecosystem simulation with no goals.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Rammetto+One&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#13261c;--bone:#fff3d1;--rust:#d9481c;--gold:#ffc531}
@@ -37,6 +39,8 @@ p{margin:12px 0}
 .bar{display:grid;grid-template-columns:52px 1fr;align-items:center;font-size:14px;margin-top:5px}
 .bar div{height:12px;border-radius:7px;background:#ffffff2e;overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;transition:width .2s}
 #food i{background:#ffb02e}#water i{background:#4db8ea}.bar .low{outline:2px solid #ff7a5c}
+#health i{background:#ff6b57}#extras,#touchKeys{display:none}
+#cross{display:none;position:absolute;left:50%;top:33%;width:22px;height:22px;margin:-11px;border:2px solid #fff3d1cc;border-radius:50%;box-shadow:0 0 0 1px #13261c88}.armed:not(.watching) #cross{display:block}
 #back{display:none;margin-top:11px}.watching #back{display:block}.watching #acts #roar,.watching #acts #jump{display:none}
 #tools{position:absolute;right:16px;top:14px;display:flex;flex-direction:column;align-items:end;gap:10px}
 #map{width:168px;height:168px;border-radius:50%;border:4px solid var(--ink);display:block}
@@ -56,12 +60,12 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
 #ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 34px}#ideas p{margin:5px 0;font-size:16px}
 #tip{position:fixed;z-index:3;background:var(--bone);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:14px;pointer-events:none}
 #stick{display:none}#stick,#acts{position:absolute;bottom:22px}#acts{display:flex}#acts .t{display:none}
-#stick{left:20px;width:132px;height:132px;border-radius:50%;background:#13261c77;border:3px solid #fff3d199;touch-action:none}
-#stick i{position:absolute;inset:36px;border-radius:50%;background:var(--bone);border:3px solid var(--ink)}
+#stick{left:22px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#0000 58%,#13261c99 59%),conic-gradient(from 45deg,#fff3d12e 0 25%,#fff3d114 0 50%,#fff3d12e 0 75%,#fff3d114 0),#13261c66;border:4px solid #fff3d1cc;touch-action:none}
+#stick i{position:absolute;inset:42px;border-radius:50%;background:var(--bone);border:3px solid var(--ink)}
 #acts{right:18px;flex-direction:column;gap:12px}#acts button{width:112px;min-height:54px;opacity:.94;touch-action:none}
-@media(pointer:coarse){#stick{display:block}#acts .t{display:block}#toast{bottom:auto;top:46%}#map{width:104px;height:104px}#keys{display:none}#card{width:176px;padding:8px 10px 10px}#who{font-size:15px}#tools div{max-width:176px}}
+@media(pointer:coarse){#stick{display:block}#acts{display:none!important}#cross{display:none!important}#watch,#book,#pace,#time{display:none}#extras{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#extras button{font-size:15px}#touchKeys{display:block;font-size:15px}#toast{bottom:auto;top:46%}#map{width:104px;height:104px}#keys{display:none}#card{width:176px;padding:8px 10px 10px}#who{font-size:15px}#tools div{max-width:176px}}
 @media(max-width:900px) and (orientation:portrait){#panel{inset:auto 0 0;width:100%;max-height:66%;justify-content:flex-start;padding:60px 18px 18px;background:linear-gradient(0deg,#0f2a21f7 78%,#0f2a2100)}h1{font-size:38px}p{margin:8px 0}#picker{gap:6px}#picker button{padding:4px 10px;font-size:15px}}
-@media(max-height:560px) and (orientation:landscape){#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:98px;bottom:auto;width:min(340px,calc(100% - 420px))}#map{width:76px;height:76px}#tools{flex-direction:row-reverse;align-items:start;gap:8px}#tools div{max-width:none;flex-wrap:nowrap;gap:5px}#tools button{font-size:14px;padding:3px 8px}#card{width:160px}#acts{flex-direction:row;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:250px}#stick{width:112px;height:112px}#stick i{inset:30px}}
+@media(max-height:560px) and (orientation:landscape){#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:98px;bottom:auto;width:min(340px,calc(100% - 420px))}#map{width:76px;height:76px}#tools{flex-direction:row-reverse;align-items:start;gap:8px}#tools div{max-width:none;flex-wrap:nowrap;gap:5px}#tools button{font-size:14px;padding:3px 8px}#card{width:160px}#acts{flex-direction:row;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:250px}#stick{width:128px;height:128px}#stick i{inset:36px}}
 @media(max-height:680px) and (min-width:901px){#panel p{margin:7px 0}#fact{min-height:0}#keys{margin-top:10px}#picker button{min-height:40px;padding:2px 11px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -73,11 +77,13 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
   <div id="card"><div id="who"></div><div id="doing"></div>
     <div class="bar"><span>Food</span><div id="food" role="meter" aria-label="Food" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
     <div class="bar"><span>Water</span><div id="water" role="meter" aria-label="Water" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <div class="bar" hidden><span>Health</span><div id="health"><i></i></div></div>
     <button id="back">Back to me</button></div>
   <div id="tools"><canvas id="map" width="256" height="256" role="img" aria-label="Map. Red dots are hunters, pale dots are other animals, gold dots are nests, green squares are fern patches."></canvas>
-    <div><button id="watch">Watch</button><button id="book">Journal</button><button id="pace">Speed 1×</button><button id="time">Time</button><button id="menu">Menu</button></div></div>
+    <div><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#13261c" stroke-width="3"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="watch">Watch</button><button id="book">Journal</button><button id="pace">Speed 1×</button><button id="time">Time</button><button id="menu">Menu</button></div></div>
   <div id="toast" role="status"></div>
-  <div id="stick"><i></i></div>
+  <div id="stick" aria-label="Movement wheel"><i></i></div>
+  <div id="cross"></div>
   <div id="acts"><button id="nest" hidden>Nest</button><button id="act" hidden>Eat</button><button id="roar" class="t">Roar</button><button id="jump" class="t">Jump</button></div>
 </div>
 <main id="panel">
@@ -86,8 +92,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
   <div id="picker" role="group" aria-label="Choose your animal"></div>
   <p id="fact"></p>
   <button id="go" disabled>Growing the jungle…</button>
-  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>E: eat, drink, bite</li><li>N: make a nest</li><li>R: roar</li><li>Drag: look, scroll: zoom</li><li>F: watch another animal</li><li>J: field journal</li><li>T: time of day, P: menu</li></ul>
-  <div id="more"><button id="mute">Sound on</button><button id="book2">Journal</button><a href="runner/index.html">2D game</a></div>
+  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>E: eat and drink</li><li id="hitKey">Double click or G: attack</li><li>N: make a nest</li><li>R: roar</li><li>Drag: look, scroll: zoom</li><li>F: watch another animal</li><li>J: field journal</li><li>T: time of day, P: menu</li></ul>
+  <p id="touchKeys"></p>
+  <div id="extras"><button id="mFull">Full screen</button><button id="mWatch">Watch</button><button id="mPace">Speed 1×</button><button id="mTime">Time</button><button id="mNest">Nest</button></div>
+  <div id="more"><button id="mute">Sound on</button><button id="book2">Journal</button><a href="mobile/index.html">2D world</a><a href="runner/index.html">2D runner</a></div>
 </main>
 <section id="journal" hidden aria-label="Field journal">
   <header><h2>Field journal</h2><button id="journalClose">Close</button></header>

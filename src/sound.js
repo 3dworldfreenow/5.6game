@@ -31,6 +31,7 @@ export class Sound {
     this.tone(hz * 1.7, hz * .7, d, 'sawtooth', .2 * vol); this.tone(hz * 2.6, hz, d * .9, 'square', .07 * vol); this.hiss(hz * 9, .3 * vol, d);
   }
   thunder() { if (this.ctx) { this.hiss(180, .5, 2.6); this.tone(60, 28, 1.8, 'sine', .2, .1); } }
+  bang(vol = 1) { if (this.ctx && vol > .02) { this.hiss(5200, .5 * vol, .22); this.hiss(500, .5 * vol, .5); this.tone(150, 40, .18, 'square', .16 * vol); } }
   gulp(vol = 1) { if (this.ctx && vol > .02) { this.hiss(900, .07 * vol, .18); this.tone(320, 170, .14, 'sine', .07 * vol); } }
   munch(vol = 1) { if (this.ctx && vol > .02) this.hiss(2400, .09 * vol, .13); }
   rain(level) {

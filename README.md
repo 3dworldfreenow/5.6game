@@ -2,7 +2,7 @@
 
 **Play it: <https://3dworldfreenow.github.io/5.6game/>**
 
-A living prehistoric island in the browser, built with [Three.js](https://threejs.org). There are no goals: roam as one of eight animals, or just watch. All models, plants, terrain and sounds are made in code.
+A living prehistoric island in the browser, built with [Three.js](https://threejs.org). There are no goals: roam as one of eight animals or an armed explorer, or just watch. All models, plants, terrain and sounds are made in code.
 
 ## How the island lives
 
@@ -31,23 +31,25 @@ Then open <http://localhost:8000>.
 
 | Action | Keyboard and mouse | Touch |
 |---|---|---|
-| Move | WASD or arrow keys | Left stick |
-| Run | Shift | Push the stick all the way |
-| Jump, or fly up as Pteranodon | Space | Jump / Fly up button |
+| Move | WASD or arrow keys | Wheel |
+| Run | Shift | Push the wheel to its edge |
+| Jump, or fly up as Pteranodon | Space | Tap |
 | Dive as Pteranodon | C | - |
-| Eat, drink, bite, fish | E (hold) | Eat / Drink button |
-| Make a nest, when well fed | N | Nest button |
-| Watch another animal | F | Watch button |
-| Field journal | J | Journal button |
-| World speed 1×, 4×, 12× | Speed button | Speed button |
-| Roar | R | Roar button |
+| Attack, or shoot as the explorer | Double click or G | Double tap |
+| Eat, drink, fish | E (hold) | Stand still beside it |
+| Make a nest, when well fed | N | Menu |
+| Watch another animal | F | Menu |
+| Field journal | J | Menu |
+| World speed 1×, 4×, 12× | Speed button | Menu |
+| Roar | R | Double tap with nothing in reach |
 | Look around, zoom | Drag, scroll | Drag, pinch |
-| Change time of day | T | Time button |
+| Change time of day | T | Menu |
 | Menu | P or Esc | Menu button |
 
 ## Files
 
 - `src/life.js`: the ecosystem. Lifespans, limits and strength are in `NEEDS`, starting numbers in `START`
+- `src/people.js`: the explorer, the camp crew and their guns
 - `src/journal.js`: the field journal
 - `src/main.js`: controls, the player, camera, menus
 - `src/dinos.js`: animal shapes, colours, speeds (`SPECIES`) and animation
@@ -55,4 +57,5 @@ Then open <http://localhost:8000>.
 - `src/plants.js`: trees, ferns, grass and rocks (`KINDS`)
 - `src/sky.js`, `src/sound.js`: day and night, volcano smoke, sound
 - `lib/`: Three.js r180 (MIT licence)
+- `mobile/`: Dino World 2D, a side-view version for phones. Linked from the 3D menu
 - `runner/`: Dino Jungle, the earlier 2D runner game

@@ -238,10 +238,11 @@ export class Life {
 
   die(d, why) {
     if (d.dead) return;
+    if (d.person) return d === this.world.me ? this.world.knockedOut() : this.people.down(d, why);
     d.dead = why; this.died++; this.animals.splice(this.animals.indexOf(d), 1);
     d.speed = 0; d.meat = d.need.meat * d.size; d.rot = 0; d.fell = 0; d.graze = d.bow = d.sleep = 0; d.air = d.spec.swims; d.side = rand() < .5 ? -1 : 1;
     this.bodies.push(d);
-    this.note(`${an(d)} ${why === 'age' ? 'died of old age' : why === 'hunt' ? 'was brought down by hunters' : why === 'thirst' ? 'died of thirst' : 'starved'}.`, d);
+    this.note(`${an(d)} ${why === 'age' ? 'died of old age' : why === 'gun' ? 'was shot' : why === 'hunt' ? 'was brought down by hunters' : why === 'thirst' ? 'died of thirst' : 'starved'}.`, d);
   }
 
   nest(mother, n) {
@@ -271,7 +272,7 @@ export class Life {
     this.rain += clamp((this.raining ? 1 : 0) - this.rain, -dt * .12, dt * .12);
     this.wet = lerp(this.wet, this.rain, 1 - Math.exp(-dt * (this.rain > this.wet ? .05 : .008)));
     if ((this.tick += dt) > 5) { this.tick = 0; this.generation(); this.growGrass(5); }
-    this.plants.grow(dt, this.wet);
+    this.plants.grow(dt, this.wet); this.people?.step(dt, day);
     if (this.clock > (this.recAt || 0)) { this.recAt = this.clock + 10; this.record(); }
 
     for (const d of [...this.animals]) this.live(d, dt);
@@ -362,9 +363,10 @@ export class Life {
       for (const b of this.bodies) if (b.meat > .1 && !b.remains && heightAt(b.pos.x, b.pos.z) > -.6) { const q = Math.hypot(b.pos.x - x, b.pos.z - z); if (q < 230 && -q > score) { score = -q; best = b; } }
       if (best) { d.state = 'toFood'; d.goal = best; return true; }
       if (d.cool > 0 || !this.adult(d)) { if (d.food < .3 && !this.adult(d)) d.food = .5; return false; } // parents feed the young
-      for (const o of this.animals) {
+      const me = this.world.me, men = this.people?.list.filter(p => !p.dead) || [];
+      for (const o of [...this.animals, ...men, ...(this.world.playing && me?.person ? [me] : [])]) {
         if (o.need.eats === 'meat' || o.spec.flies || o.spec.swims || !this.fair(d, o)) continue;
-        const q = Math.hypot(o.pos.x - x, o.pos.z - z), v = -q - o.size * o.need.tough * 14 - o.hp * 25;
+        const q = Math.hypot(o.pos.x - x, o.pos.z - z), v = -q - o.size * o.need.tough * 14 - o.hp * 25 - (o.person ? 35 : 0);
         if (q < 190 && v > score) { score = v; best = o; }
       }
       if (!best) { d.cool = 8; return false; }
@@ -427,7 +429,7 @@ export class Life {
         if (q < d.radius + o.radius + 2.2 && !(d.strike > 0)) {
           d.bite = 1; d.strike = .9; o.hp -= d.need.bite / (o.need.tough * Math.max(.3, o.size)); o.hurt = 6; o.alarm = 5; o.foe = d; o.state = 'flee'; this.world.near(d, 'bite');
           if (o.need.guard && this.adult(o) && rand() < .5) { d.hp -= o.need.guard * (d.key === 'raptor' ? 1 : .35); d.hurt = 4; o.bite = 1; }
-          if (o.hp <= 0) { this.die(o, 'hunt'); for (const f of this.animals) if (f.prey === o) { f.prey = null; f.state = 'toFood'; f.goal = o; f.timer = 60; } }
+          if (o.hp <= 0) { this.die(o, 'hunt'); for (const f of this.animals) if (f.prey === o) { f.prey = null; if (o.person) f.state = 'roam'; else { f.state = 'toFood'; f.goal = o; f.timer = 60; } } }
         }
         break;
       }
@@ -482,7 +484,8 @@ export class Life {
     d.yaw += turn; d.turn = lerp(d.turn, clamp(turn / dt * .7, -1, 1), Math.min(1, dt * 3));
     d.speed = lerp(d.speed, d.want * (Math.abs(off) > 1.6 && !d.spec.flies ? .35 : 1), Math.min(1, dt * (d.want > d.speed ? 1.6 : 2.6))); if (d.speed < .04) d.speed = 0;
     this.world.walk(d, dt);
-    for (const o of me ? [...this.animals, me] : this.animals) {
+    for (const o of [...this.animals, ...(me ? [me] : []), ...(this.people?.list || [])]) {
+      if (o.person && d.state === 'hunt') continue;
       if (o === d || d.air !== o.air) continue;
       const dx = d.pos.x - o.pos.x, dz = d.pos.z - o.pos.z, min = (d.radius + o.radius) * .8; if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
       const q = Math.hypot(dx, dz) || .01; if (q > min) continue;

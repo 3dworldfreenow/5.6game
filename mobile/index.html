@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dino World 2D</title>
+<meta name="claude:search" content="Dino World 2D is a side-view living dinosaur jungle made for phones. The player walks with two buttons and taps anywhere to jump as a T. rex, Triceratops or Pteranodon, eating, drinking and nesting among animals and plants that live, grow and die. Illustrated free-roaming ecosystem with no goals.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Rammetto+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#173127;--bone:#fff3d1;--rust:#d9481c;--gold:#ffc53d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#2b8078}
+body{font:700 17px/1.4 Nunito,system-ui,sans-serif;color:var(--bone);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#game,#game canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+h1,#who,#go{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,.link{font:900 17px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bone);border:3px solid var(--ink);border-radius:15px;min-height:46px;padding:6px 14px;cursor:pointer;touch-action:none}
+button:active{transform:translateY(2px)}button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#card{position:absolute;left:12px;top:12px;width:176px;background:#173127d9;border-radius:15px;padding:10px 12px 12px;pointer-events:none}
+#who{font-size:16px}#doing{font-size:15px;margin:3px 0 5px}
+.bar{display:grid;grid-template-columns:50px 1fr;align-items:center;font-size:14px;margin-top:4px}
+.bar div{height:12px;border-radius:7px;background:#ffffff33;overflow:hidden}.bar i{display:block;height:100%}
+#food i{background:#ffb02e}#water i{background:#4db8ea}.bar .low{outline:2px solid #ff7a5c}
+#top{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}#top button{font-size:15px;padding:4px 12px}
+#pads{position:absolute;inset:auto 14px 20px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#pads>div{display:flex;gap:10px;pointer-events:none}#pads button{pointer-events:auto;opacity:.94;min-height:76px;min-width:76px}
+#pads svg{width:34px;height:34px;display:block;margin:auto;fill:var(--ink)}
+#right{flex-direction:column;align-items:end}#right button{min-width:112px;min-height:64px}#act{background:var(--gold)}
+#toast{position:absolute;left:50%;top:178px;transform:translate(-50%,-10px);opacity:0;transition:.3s;width:max-content;max-width:calc(100% - 28px);background:var(--bone);color:var(--ink);border-radius:13px;padding:8px 14px;text-align:center;pointer-events:none;font-size:16px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#panel{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:18px;background:#173127b8;touch-action:pan-y}
+h1{font-size:clamp(38px,11vw,58px)}p{margin:12px 0;max-width:430px}
+#picker{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#picker [aria-pressed=true]{background:var(--gold)}
+#go{background:var(--rust);color:#fff;font-size:22px;padding:13px 30px;margin:16px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}.link{text-decoration:none;display:inline-flex;align-items:center}
+.playing #panel{display:none}body:not(.playing) :is(#pads,#top,#card){display:none}
+@media(max-height:480px){#toast{top:14px;max-width:calc(100% - 420px)}#top{flex-direction:row}#right{flex-direction:row}#right button{min-height:70px}h1{font-size:34px}p{margin:7px 0}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="game" role="img" aria-label="Side view of a living dinosaur jungle"></div>
+<div id="card"><div id="who"></div><div id="doing"></div>
+  <div class="bar"><span>Food</span><div id="food"><i></i></div></div><div class="bar"><span>Water</span><div id="water"><i></i></div></div></div>
+<div id="top"><button id="menu">Menu</button><button id="pace">Speed 1×</button></div>
+<div id="toast" role="status"></div>
+<div id="pads">
+  <div><button id="left" aria-label="Walk left"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button><button id="rightGo" aria-label="Walk right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button></div>
+  <div id="right"><button id="nest" hidden>Nest</button><button id="act" hidden>Eat</button><button id="jump">Jump</button></div>
+</div>
+<main id="panel">
+  <h1>Dino World 2D</h1>
+  <p id="lead">A living jungle in your hand. Walk, jump, eat, drink and raise young. No goals, just life.</p>
+  <div id="picker" role="group" aria-label="Choose your animal"><button data-k="rex">T. rex</button><button data-k="trike">Triceratops</button><button data-k="ptero">Pteranodon</button></div>
+  <button id="go" disabled>Loading…</button>
+  <p id="how">Tap anywhere to jump. Hold the arrows to walk.</p>
+  <div class="row"><button id="mute">Sound on</button><a class="link" href="../index.html#3d">3D world</a></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<script src="../runner/art.js"></script>
+<script type="module" src="world.js"></script>
+</body>
+</html>
