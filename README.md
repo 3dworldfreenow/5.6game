@@ -6,7 +6,7 @@ A 3D prehistoric island you can explore in the browser, built with [Three.js](ht
 
 ## Hosting
 
-GitHub Pages serves this branch from `/ (root)`. Every push updates the live game after a minute or two.
+`.github/workflows/pages.yml` publishes the game to GitHub Pages (Settings → Pages → Source: GitHub Actions). Every push updates the live game after a minute or two.
 
 ## Run it on your computer
 
