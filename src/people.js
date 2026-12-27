@@ -23,6 +23,7 @@ export class Person {
     const chest = part(capsule(.22, .36), shirt, 0, .34, 0, this.body); chest.scale.set(1.12, 1, .78);
     part(new THREE.CylinderGeometry(.235, .235, .08, 12), '#3a2718', 0, .06, 0, this.body).scale.z = .8;
     part(new THREE.BoxGeometry(.36, .44, .2), '#5f6b3a', 0, .4, -.27, this.body);
+    this.torso = [...this.body.children];
     this.head = pivot(0, .82, 0, this.body); part(new THREE.SphereGeometry(.16, 14, 12), skin, 0, .08, 0, this.head).scale.y = 1.15;
     part(new THREE.CylinderGeometry(.3, .32, .035, 18), '#8c7346', 0, .19, 0, this.head); part(new THREE.CylinderGeometry(.14, .175, .16, 14), '#8c7346', 0, .27, 0, this.head);
     for (const x of [-.06, .06]) part(new THREE.SphereGeometry(.022, 6, 5), '#17110c', x, .1, .15, this.head);
@@ -32,6 +33,8 @@ export class Person {
     this.muzzle = pivot(0, .03, .9, this.gun);
     this.flash = new THREE.Mesh(new THREE.OctahedronGeometry(.2), new THREE.MeshBasicMaterial({ color: '#ffe08a' })); this.flash.visible = false; this.muzzle.add(this.flash);
   }
+  // Seen from inside: hide the head, body and legs, and keep the arms and rifle up.
+  firstPerson(on) { if (this.inside === on) return; this.inside = on; this.body.scale.x = on ? -1 : 1; for (const o of [this.head, ...this.torso, ...this.legs.map(l => l.hip)]) o.visible = !on; }
   setSize() {} dispose() {} roar() { this.call = .8; }
   animate(dt) {
     this.t += dt; this.call = Math.max(0, this.call - dt); this.aim = Math.max(0, this.aim - dt); this.reload = Math.max(0, this.reload - dt); this.flashT = Math.max(0, (this.flashT || 0) - dt); this.flash.visible = this.flashT > 0;
@@ -39,7 +42,7 @@ export class Person {
     for (const l of this.legs) { const p = this.phase + (l.s > 0 ? Math.PI : 0); l.hip.rotation.x = (this.air ? -.6 + l.s * .3 : -Math.sin(p) * swing) - crouch * 1.35; l.knee.rotation.x = (this.air ? .9 : Math.max(0, Math.cos(p)) * lerp(.6, 1.5, run) * m) + crouch * 2.1; }
     const lift = Math.abs(Math.cos(this.phase)) * .05 * m; this.body.position.y = 1 + lift - crouch * .42; for (const l of this.legs) l.hip.position.y = .98 + lift - crouch * .42;
     this.body.rotation.x = run * .22 + crouch * .55; this.head.rotation.x = -run * .15 + crouch * .3 + Math.sin(this.t) * .03;
-    const a = clamp(this.aim * 4, 0, 1), kick = this.flashT * 2.2; // rifle across the chest, or up at the shoulder
+    const a = this.inside ? 1 : clamp(this.aim * 4, 0, 1), kick = this.flashT * 2.2; // rifle across the chest, or up at the shoulder
     this.gun.position.set(lerp(.05, .16, a), lerp(.3, .62, a), lerp(.32, .34, a) - kick); this.gun.rotation.set((this.gunPitch || 0) * a, lerp(-1.0, 0, a), lerp(.35, 0, a));
     for (const r of this.arms) { r.up.rotation.set(lerp(-.55, -1.35, a) + Math.sin(this.phase + (r.s > 0 ? 0 : Math.PI)) * .12 * m, 0, r.s < 0 ? lerp(.15, .5, a) : lerp(-.1, -.1, a)); r.low.rotation.set(lerp(-1.25, r.s < 0 ? -.25 : -.75, a), 0, r.s < 0 ? .3 : -.35); }
     lean(this);

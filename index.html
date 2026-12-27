@@ -45,6 +45,7 @@ p{margin:12px 0}
 #tools{position:absolute;right:16px;top:14px;display:flex;flex-direction:column;align-items:end;gap:10px}
 #map{width:168px;height:168px;border-radius:50%;border:4px solid var(--ink);display:block}
 #tools div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;max-width:190px}#tools button{font-size:15px;padding:4px 11px}
+#tools #views{position:absolute;z-index:2;right:0;top:calc(100% + 8px);display:grid;grid-template-columns:1fr 1fr;width:190px;max-width:none;padding:10px;border-radius:16px;background:#13261ce6}#views [aria-pressed=true]{background:var(--gold)}.eyes #cross{top:50%}
 #toast{position:absolute;left:50%;bottom:28px;transform:translate(-50%,30px);opacity:0;transition:.35s;width:min(440px,calc(100% - 32px));background:var(--bone);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:12px 18px;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #journal{position:absolute;inset:0;background:#143026;overflow:auto;padding:20px max(18px,calc(50vw - 540px)) 40px;user-select:text;-webkit-user-select:text}
@@ -80,7 +81,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
     <div class="bar" hidden><span>Health</span><div id="health"><i></i></div></div>
     <button id="back">Back to me</button></div>
   <div id="tools"><canvas id="map" width="256" height="256" role="img" aria-label="Map. Red dots are hunters, pale dots are other animals, gold dots are nests, green squares are fern patches."></canvas>
-    <div><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#13261c" stroke-width="3"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="watch">Watch</button><button id="book">Journal</button><button id="pace">Speed 1×</button><button id="time">Time</button><button id="menu">Menu</button></div></div>
+    <div><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#13261c" stroke-width="3"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="watch">Watch</button><button id="book">Journal</button><button id="pace">Speed 1×</button><button id="time">Time</button><button id="camera" aria-expanded="false" aria-controls="views">Camera</button><button id="menu">Menu</button></div>
+    <div id="views" role="group" aria-label="Camera angle" hidden><button data-view="behind">Behind</button><button data-view="close">Close</button><button data-view="distant">Far</button><button data-view="eyes">Eyes</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-view="top">Top</button></div></div>
   <div id="toast" role="status"></div>
   <div id="stick" aria-label="Movement wheel"><i></i></div>
   <div id="cross"></div>
@@ -92,7 +94,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
   <div id="picker" role="group" aria-label="Choose your animal"></div>
   <p id="fact"></p>
   <button id="go" disabled>Growing the jungle…</button>
-  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>E: eat and drink</li><li id="hitKey">Double click or G: attack</li><li>N: make a nest</li><li>R: roar</li><li>Drag: look, scroll: zoom</li><li>F: watch another animal</li><li>J: field journal</li><li>T: time of day, P: menu</li></ul>
+  <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>E: eat and drink</li><li id="hitKey">Double click or G: attack</li><li>N: make a nest</li><li>R: roar</li><li>Drag: look, scroll: zoom</li><li>V: camera angle</li><li>F: watch another animal</li><li>J: field journal</li><li>T: time of day, P: menu</li></ul>
   <p id="touchKeys"></p>
   <div id="extras"><button id="mFull">Full screen</button><button id="mWatch">Watch</button><button id="mPace">Speed 1×</button><button id="mTime">Time</button><button id="mNest">Nest</button></div>
   <div id="more"><button id="mute">Sound on</button><button id="book2">Journal</button><a href="mobile/index.html">2D world</a><a href="runner/index.html">2D runner</a></div>

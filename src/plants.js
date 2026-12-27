@@ -171,14 +171,23 @@ export { fern as fernShape, flower as flowerShape };
 export function makePlants(scene, shared, light) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   mat.onBeforeCompile = s => {
-    s.uniforms.uTime = shared.uTime;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
+    s.uniforms.uTime = shared.uTime; s.uniforms.uSee = shared.uSee;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vTall;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vTall=0.;
         #ifdef USE_INSTANCING
+        vTall=(mat3(instanceMatrix)*position).y;
         float bend=min(position.y*.02,.35)*length(position.xz)*.25+min(position.y,1.5)*.02;
         transformed.x+=sin(uTime*1.6+instanceMatrix[3].x*.15+position.z)*bend;
         transformed.z+=cos(uTime*1.3+instanceMatrix[3].z*.15+position.x)*bend;
         #endif`);
+    // Trees and tall leaves open up where they stand between the camera and the animal. uSee: distance, half width.
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uSee;varying float vTall;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if(vTall>1.7&&vViewPosition.z<uSee.x){
+          float edge=length(vViewPosition.xy)/(uSee.y*(.3+.7*vViewPosition.z/uSee.x));
+          if(edge<.75+.35*fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))))discard;
+        }`);
     // Light both faces of a leaf the same way.
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };

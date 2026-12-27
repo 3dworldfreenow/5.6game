@@ -19,6 +19,17 @@ const store = {
 };
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+// Camera angles. far: distance factor. turn: angle away from straight behind. still: the camera does not swing round by itself.
+const VIEWS = {
+  behind: { name: 'Behind', far: 1, pitch: .22, low: -.3, high: 1.25 },
+  close: { name: 'Close', far: .55, pitch: .14, low: -.3, high: 1.25 },
+  distant: { name: 'Far', far: 2.3, pitch: .36, low: -.3, high: 1.25 },
+  eyes: { name: 'Eyes', eyes: true, pitch: .04, low: -1, high: 1 },
+  side: { name: 'Side', far: 1.35, pitch: .1, side: true, still: true, low: -.3, high: 1.25 },
+  front: { name: 'Front', far: 1, pitch: .1, turn: Math.PI, low: -.3, high: 1.25 },
+  top: { name: 'Top', far: 4, pitch: 1.4, still: true, low: .9, high: 1.5 },
+};
+
 class World {
   constructor() {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !touch, powerPreference: 'high-performance' });
@@ -32,12 +43,12 @@ class World {
     this.mapPicture = drawMap(256);
     this.keys = new Set(); this.stick = { x: 0, y: 0 };
     this.pace = 1; this.watch = null; this.quiet = 0;
-    this.mode = 'menu'; this.camYaw = 2.4; this.camPitch = .16; this.zoom = 1; this.sinceLook = 9; this.clock = 0; this.mapWait = 0;
+    this.mode = 'menu'; this.camYaw = 2.4; this.camPitch = .16; this.zoom = 1; this.view = VIEWS.behind; this.sinceLook = 9; this.clock = 0; this.mapWait = 0;
     this.sound = new Sound(store.get('muted', false));
     this.life = new Life(this, touch); this.people = this.life.people = new People(this); this.journal = new Journal(this);
     this.choose(store.get('pick', 'rex'));
     this.resize(); addEventListener('resize', () => this.resize());
-    this.bind(); this.updateHud();
+    this.bind(); this.setView(store.get('view', 'behind'), true); this.updateHud();
   }
 
   resize() {
@@ -88,7 +99,7 @@ class World {
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
       if (this.mode !== 'play' || this.journal.open) return;
       if (gameKeys.includes(e.code)) e.preventDefault();
-      if (!e.repeat) { if (e.code === 'KeyR') this.roar(); if (e.code === 'KeyG') this.attack(innerWidth / 2, innerHeight * .33); if (e.code === 'KeyE') this.startAct(); if (e.code === 'KeyN') this.layEggs(); if (e.code === 'KeyF') this.watchNext(); if (e.code === 'KeyJ') this.journal.show(); if (e.code === 'KeyT') this.skipTime(); if (e.code === 'KeyM') $('mute').click(); }
+      if (!e.repeat) { if (e.code === 'KeyR') this.roar(); if (e.code === 'KeyG') this.attack(innerWidth / 2, innerHeight * (this.view.eyes ? .5 : .33)); if (e.code === 'KeyE') this.startAct(); if (e.code === 'KeyN') this.layEggs(); if (e.code === 'KeyF') this.watchNext(); if (e.code === 'KeyV') this.nextView(); if (e.code === 'KeyJ') this.journal.show(); if (e.code === 'KeyT') this.skipTime(); if (e.code === 'KeyM') $('mute').click(); }
       this.keys.add(e.code);
     });
     addEventListener('keyup', e => this.keys.delete(e.code));
@@ -105,7 +116,7 @@ class World {
         const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (pinch) this.zoom = clamp(this.zoom * pinch / d, .5, 2.4); pinch = d; return;
       }
-      this.camYaw -= dx * .0055; this.camPitch = clamp(this.camPitch + dy * .004, -.3, 1.25); this.sinceLook = 0;
+      this.camYaw -= dx * .0055; this.camPitch = clamp(this.camPitch + dy * .004, this.view.low, this.view.high); this.sinceLook = 0;
     });
     view.addEventListener('pointerup', e => { if (down && performance.now() - down.t < 280 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14) this.tap(e.clientX, e.clientY, e.pointerType !== 'mouse'); down = null; });
     for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, e => { fingers.delete(e.pointerId); pinch = 0; if (!fingers.size) view.classList.remove('drag'); });
@@ -129,6 +140,9 @@ class World {
     $('mPace').onclick = () => $('pace').click(); $('mTime').onclick = () => { this.skipTime(); };
     for (const id of ['full', 'mFull']) { $(id).hidden = !document.documentElement.requestFullscreen; $(id).onclick = () => { this.fullscreen(!document.fullscreenElement); $(id).blur(); }; }
     document.addEventListener('fullscreenchange', () => { $('mFull').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; $('full').setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'); });
+    $('camera').onclick = () => { this.showViews($('views').hidden); $('camera').blur(); };
+    for (const b of document.querySelectorAll('#views button')) b.onclick = () => { this.setView(b.dataset.view, true); this.showViews(false); b.blur(); };
+    view.addEventListener('pointerdown', () => this.showViews(false));
     $('menu').onclick = () => this.pause();
     $('go').onclick = () => { if (touch) this.fullscreen(true); this.play(); };
     $('mute').onclick = () => { this.sound.mute(!this.sound.muted); store.set('muted', this.sound.muted); this.updateHud(); $('mute').blur(); };
@@ -144,10 +158,20 @@ class World {
 
   play() {
     this.sound.wake(); this.mode = 'play'; document.body.classList.add('playing');
-    document.activeElement?.blur(); this.camYaw = this.me.yaw + Math.PI; this.camPitch = .22; this.sinceLook = 9; this.look = null; this.updateHud();
+    document.activeElement?.blur(); this.sinceLook = 9; this.resetCamera(); this.updateHud();
     $('go').textContent = 'Keep exploring';
   }
-  pause() { this.mode = 'menu'; this.keys.clear(); document.body.classList.remove('playing'); this.me.speed = 0; this.watch = null; this.updateHud(); $('go').focus({ preventScroll: true }); }
+  setView(key, quiet) {
+    if (!VIEWS[key]) key = 'behind';
+    this.viewKey = key; this.view = VIEWS[key]; store.set('view', key); document.body.classList.toggle('eyes', !!this.view.eyes);
+    for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-pressed', b.dataset.view === key);
+    this.zoom = 1; this.resetCamera(); if (!quiet) this.toast(`Camera: ${this.view.name}`, 1.2);
+  }
+  nextView() { const k = Object.keys(VIEWS); this.setView(k[(k.indexOf(this.viewKey) + 1) % k.length]); }
+  showViews(on) { $('views').hidden = !on; $('camera').setAttribute('aria-expanded', on); }
+  resetCamera() { this.camYaw = this.focus.yaw + (this.view.side ? -Math.PI / 2 : Math.PI); this.camPitch = this.view.pitch; this.look = null; }
+
+  pause() { this.showViews(false); this.mode = 'menu'; this.keys.clear(); document.body.classList.remove('playing'); this.me.speed = 0; this.watch = null; this.updateHud(); $('go').focus({ preventScroll: true }); }
   skipTime() { const next = [.3, .5, .735, .98].find(t => t > this.sky.time + .02) ?? .3; this.sky.time = next; }
 
   fullscreen(on) {
@@ -284,9 +308,9 @@ class World {
     const list = this.life.animals.filter(d => !key || d.key === key); if (!list.length) return;
     const p = this.focus.pos, i = list.indexOf(this.watch);
     this.watch = key && i < 0 || !this.watch ? list.reduce((a, d) => d.pos.distanceTo(p) < a.pos.distanceTo(p) ? d : a) : list[(i + 1) % list.length];
-    this.me.act = null; this.keys.clear(); this.look = null; this.camPitch = .2; this.lostAt = 0; this.updateHud();
+    this.me.act = null; this.keys.clear(); this.resetCamera(); this.lostAt = 0; this.updateHud();
   }
-  stopWatching() { if (!this.watch) return; this.watch = null; this.look = null; this.camYaw = this.me.yaw + Math.PI; this.updateHud(); }
+  stopWatching() { if (!this.watch) return; this.watch = null; this.resetCamera(); this.updateHud(); }
 
   // ---------- Movement ----------
   canStand(d, x, z) {
@@ -327,6 +351,7 @@ class World {
     const me = this.me, K = this.keys, s = me.spec, has = (...c) => c.some(k => K.has(k));
     let x = this.stick.x + (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0);
     let y = this.stick.y + (has('KeyW', 'ArrowUp') ? 1 : 0) - (has('KeyS', 'ArrowDown') ? 1 : 0);
+    if (this.view.turn) x = -x; // seen from the front, left and right swap
     const push = Math.min(1, Math.hypot(x, y)), fast = has('ShiftLeft', 'ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85;
     if (push > .12 || has('Space') || this.hop > 0) me.act = null;
     let want = push > .12 && !me.act ? (fast ? s.run : s.walk) * (me.air && s.flies ? 1 : Math.max(.5, push)) : 0;
@@ -409,21 +434,28 @@ class World {
   }
 
   moveCamera(dt) {
-    const me = this.focus, c = this.camera, menu = this.mode !== 'play', tall = me.height, wideMenu = innerWidth > 900;
+    const me = this.focus, c = this.camera, menu = this.mode !== 'play', tall = me.height, wideMenu = innerWidth > 900, view = this.view, eyes = !menu && view.eyes;
+    this.me.mesh.visible = true; if (eyes && !me.person) me.mesh.visible = false;
+    if (this.me.person) this.me.firstPerson(eyes && me === this.me);
     this.sinceLook += dt;
     if (menu) this.camYaw += dt * .1;
-    else if (me.speed > 1 && this.sinceLook > 1.2) { // drift behind while walking, but not when walking at the camera
+    else if (!view.still && me.speed > 1 && this.sinceLook > 1.2) { // drift behind while walking, but not when walking at the camera
       const off = angleTo(this.camYaw, me.yaw + Math.PI);
       if (Math.abs(off) < 2.4) this.camYaw += off * Math.min(1, dt * .95);
     }
-    const size = Math.max(tall, me.model.length * .42), dist = (menu ? size * (wideMenu ? 1.9 : 2.7) + 2 : size * 1.75 + (this.watch ? 5 : 3)) * (menu ? 1 : this.zoom), pitch = menu ? .1 : this.camPitch;
+    const size = Math.max(tall, me.model.length * .42), dist = (menu ? size * (wideMenu ? 1.9 : 2.7) + 2 : size * 1.75 + (this.watch ? 5 : 3)) * (menu ? 1 : this.zoom * (view.far || 1) * (view.side ? clamp(.95 / c.aspect, 1, 1.75) : 1)), pitch = menu ? .1 : this.camPitch;
     const goal = this.look ||= me.pos.clone();
     const target = new THREE.Vector3(me.pos.x, me.pos.y + tall * (menu ? .5 : .78), me.pos.z);
     if (goal.distanceTo(target) > 60) goal.copy(target); else goal.lerp(target, 1 - Math.exp(-dt * 11));
-    c.position.set(goal.x + Math.sin(this.camYaw) * Math.cos(pitch) * dist, goal.y + Math.sin(pitch) * dist, goal.z + Math.cos(this.camYaw) * Math.cos(pitch) * dist);
+    const yaw = this.camYaw + (menu ? 0 : view.turn || 0), away = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    if (eyes) { // look out from the head
+      if (me === this.me && me.person && me.speed < 1 && !me.act) me.yaw = this.camYaw + Math.PI;
+      const ahead = me.person ? .1 : me.model.length * .3; goal.set(me.pos.x - Math.sin(yaw) * ahead, me.pos.y + tall * (me.person ? .93 : .88), me.pos.z - Math.cos(yaw) * ahead); c.position.copy(goal);
+    } else c.position.copy(goal).addScaledVector(away, dist);
+    this.sky.shared.uSee.value.set(menu ? 0 : eyes ? 2.2 : dist - me.radius - .6, eyes ? 20 : (size * .95 + 1) * (view.pitch > 1 ? 2 : 1));
     if (c.position.y < heightAt(c.position.x, c.position.z) + 14) this.plants.collide(c.position, .8);
-    c.position.y = Math.max(c.position.y, Math.max(heightAt(c.position.x, c.position.z), 0) + 1.1);
-    c.lookAt(goal);
+    c.position.y = Math.max(c.position.y, Math.max(heightAt(c.position.x, c.position.z), 0) + (eyes ? .6 : 1.1));
+    c.lookAt(eyes ? away.negate().add(c.position) : goal);
     if (menu) c.setViewOffset(innerWidth, innerHeight, wideMenu ? -innerWidth * .2 : 0, wideMenu ? 0 : innerHeight * .24, innerWidth, innerHeight); else if (c.view) c.clearViewOffset();
     if (this.shake > .002) { c.position.y += Math.sin(this.clock * 60) * this.shake * (calm ? 0 : .35); this.shake *= Math.exp(-dt * 9); }
     const fov = 58 + (menu ? 0 : clamp(me.speed / 30, 0, 1) * 9); if (Math.abs(c.fov - fov) > .05) { c.fov = lerp(c.fov, fov, Math.min(1, dt * 3)); c.updateProjectionMatrix(); }

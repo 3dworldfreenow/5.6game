@@ -42,6 +42,7 @@ Then open <http://localhost:8000>.
 | Field journal | J | Menu |
 | World speed 1×, 4×, 12× | Speed button | Menu |
 | Roar | R | Double tap with nothing in reach |
+| Camera angle: behind, close, far, eyes, side, front, top | V, or Camera button | Camera button |
 | Look around, zoom | Drag, scroll | Drag, pinch |
 | Change time of day | T | Menu |
 | Menu | P or Esc | Menu button |

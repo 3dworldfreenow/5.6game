@@ -18,7 +18,7 @@ function puffTexture() {
 export class Sky {
   constructor(scene, light) {
     this.shared = {
-      uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
+      uTime: { value: 0 }, uSee: { value: new THREE.Vector2() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uDay: { value: 1 }, uFog: { value: .0017 },
     };
     this.rain = 0; this.flash = 0;
