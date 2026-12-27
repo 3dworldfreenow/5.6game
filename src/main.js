@@ -9,6 +9,7 @@ import { Life, WORDS, cellOf } from './life.js';
 import { MAN, MAN_NEED, People, Person } from './people.js';
 import { NEEDS } from './life.js';
 import { Story } from './story.js';
+import { Abc } from './abc.js';
 import { Journal } from './journal.js';
 
 const $ = id => document.getElementById(id);
@@ -96,7 +97,7 @@ class World {
   bind() {
     const gameKeys = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     addEventListener('keydown', e => {
-      if (this.mode === 'story') return this.story.key(e);
+      if (this.mode === 'story') return this.story.key(e); if (this.mode === 'abc') return this.abc.key(e);
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
       if (this.mode !== 'play' || this.journal.open) return;
@@ -146,6 +147,7 @@ class World {
     let made = 0;
     $('hud').addEventListener('pointerup', e => { const b = e.target.closest('button'); if (e.pointerType === 'touch' && !e.isPrimary && b) { b.click(); made = performance.now(); } });
     $('hud').addEventListener('click', e => { if (e.isTrusted && performance.now() - made < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    $('abc').onclick = () => { if (touch) this.fullscreen(true); this.playAbc(); };
     $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
     $('camera').onclick = () => { this.showViews($('views').hidden); $('camera').blur(); };
     for (const b of document.querySelectorAll('#views button')) b.onclick = () => { this.setView(b.dataset.view, true); this.showViews(false); b.blur(); };
@@ -234,6 +236,8 @@ class World {
     this.toast(me.person ? 'You were knocked out. The crew carried you back to camp.' : 'You were badly hurt, and woke up later in a safer place.', 6);
   }
 
+  playAbc() { this.sound.wake(); try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* no voice */ } // iPhones allow a voice only after a touch
+    this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.abc ||= new Abc(this, store)).start(); }
   tellStory() { this.sound.wake(); this.watch = null; this.keys.clear(); this.journal.close?.(); (this.story ||= new Story(this, store)).start(); }
 
   roar() {
@@ -410,7 +414,7 @@ class World {
 
   // ---------- Frame ----------
   step(dt) {
-    this.clock += dt; if (this.mode === 'story') return this.story.step(dt);
+    this.clock += dt; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt);
     const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
     if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
     if (playing && !this.watch) { this.movePlayer(dt); this.playerNeeds(dt); }

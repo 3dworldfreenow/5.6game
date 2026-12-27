@@ -84,23 +84,28 @@ export class Story {
 
   // ---------- Start, stop, jump ----------
   start(again) {
+    const w = this.world; this.open(); w.mode = 'story'; document.body.classList.add('film'); $('filmEnd').hidden = true;
+    try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch { /* optional */ }
+    this.hush(); this.pause(false); this.jump(again === true ? 0 : this.starts[this.store.get('chapter', 0)] ?? 0); this.show();
+  }
+  // Turns the island into a stage, for the film and for the ABC game. close() gives it back.
+  open() {
     const w = this.world, L = w.life; if (w.mode === 'play') w.pause();
-    w.mode = 'story'; document.body.classList.add('film'); $('filmEnd').hidden = true;
-    try { screen.orientation?.lock?.('landscape').catch(() => {}); navigator.wakeLock?.request('screen').then(k => this.lock = k, () => {}); } catch { /* optional */ }
+    try { navigator.wakeLock?.request('screen').then(k => this.lock = k, () => {}); } catch { /* optional */ }
     this.score ||= new Score(w.sound); if (!this.score.ctx && w.sound.ctx) this.score = new Score(w.sound);
     this.was = { time: w.sky.time, fov: w.camera.fov, reach: w.sky.reach }; w.sound.rain(0); w.sky.reach = 45; this.small = [...L.wings]; for (const m of this.small) m.visible = false; const P = w.people, sp = this.stages.camp, [fx, fz] = this.at(0, 1.7, sp); this.fireAt = P.fire.position.clone(); P.fire.position.set(fx, heightAt(fx, fz), fz);
     this.away = [w.me.mesh, ...L.animals.map(d => d.mesh), ...w.people.list.map(p => p.mesh), ...L.bodies.map(b => b.remains || b.mesh), ...L.nests.map(n => n.g)]; for (const m of this.away) m.visible = false;
     w.camera.clearViewOffset(); w.scene.add(this.lamp, ...Object.values(this.props).map(p => p.g));
     for (const s of Object.values(this.stages)) if (s.clear) this.bare.push(w.plants.clear(s.x, s.z, s.clear));
-    this.hush(); this.pause(false); this.jump(again === true ? 0 : this.starts[this.store.get('chapter', 0)] ?? 0); this.show();
   }
-  leave() {
-    const w = this.world; this.hush(); this.score.stop(); this.lock?.release?.(); this.lock = null; try { screen.orientation?.unlock?.(); } catch { /* optional */ }
+  leave() { this.hush(); document.body.classList.remove('film', 'busy'); $('fadeOut').style.opacity = 0; $('filmCard').className = ''; this.close(); }
+  close() {
+    const w = this.world; this.score.stop(); this.lock?.release?.(); this.lock = null; try { screen.orientation?.unlock?.(); } catch { /* optional */ }
     for (const m of this.small) m.visible = true; w.people.fire.position.copy(this.fireAt);
-    for (const a of Object.values(this.cast)) a.mesh.visible = false; w.scene.remove(this.lamp, ...Object.values(this.props).map(p => p.g));
+    this.empty(); w.scene.remove(this.lamp, ...Object.values(this.props).map(p => p.g));
     for (const f of this.fx) w.scene.remove(f.o); this.fx = []; for (const m of this.away) m.visible = true; this.bare.splice(0).forEach(f => f());
     w.sky.time = this.was.time; w.sky.rain = 0; w.sky.reach = this.was.reach; w.camera.fov = this.was.fov; w.camera.updateProjectionMatrix(); w.renderer.toneMappingExposure = 1.05; w.sky.shared.uMow.value.set(0, 0, -9);
-    document.body.classList.remove('film', 'busy'); $('fadeOut').style.opacity = 0; $('filmCard').className = ''; w.mode = 'menu'; w.look = null; w.updateHud(); $('go').focus({ preventScroll: true });
+    w.mode = 'menu'; w.look = null; w.updateHud(); $('go').focus({ preventScroll: true });
   }
   jump(i) {
     this.hush(); const c = SHOTS[i].chapter; let from = i; while (from > this.starts[c] && !SHOTS[from].fade && !SHOTS[from].fresh) from--;
@@ -237,12 +242,9 @@ export class Story {
         if (p.door && p.o.open) p.door.rotation.y = smooth(p.o.open, p.o.open + 1.6, this.t) * 1.9;
         if (n === 'map' && p.o.burn) { const b = smooth(p.o.burn, p.o.burn + 2, this.t); p.sheet.position.set(lerp(.45, 0, b), lerp(1.05, .55, b), lerp(-.05, 1.6, b) * 0 - .05); p.sheet.material.emissiveIntensity = b * 1.6; p.sheet.scale.setScalar(Math.max(.001, 1 - smooth(p.o.burn + 1.6, p.o.burn + 4, this.t))); }
       }
-      for (const f of [...this.fx]) { f.t -= dt; if (f.grow) { f.o.scale.addScalar(f.grow * dt); f.o.material.opacity = f.fade * Math.max(0, f.t / f.life); } if (f.rise) f.o.position.y += f.rise * dt; if (f.t < 0) { w.scene.remove(f.o); if (f.grow) f.o.material.dispose(); this.fx.splice(this.fx.indexOf(f), 1); } }
+      this.drift(dt);
     }
-    this.shoot(dt); const P = w.people; P.flame.scale.set(1 + Math.sin(w.clock * 9) * .12, 1 + Math.sin(w.clock * 13) * .22, 1); P.glow.intensity = (34 + Math.sin(w.clock * 11) * 7) * (1.35 - (w.sky.day ?? 1)) * (this.rain > .5 ? 0 : 1); P.flame.visible = this.rain < .5;
-    const keep = w.sky.time; w.sky.rain = this.rain; w.sky.update(dt || 1e-5, w.camera, this.near, 1); if (this.paused) w.sky.time = keep;
-    w.plants.update(w.camera.position.x, w.camera.position.z); if (dt) w.life.smallLife(dt, this.near, w.sky.day);
-    if ((this.ferns = (this.ferns || 0) - dt) < 0) { this.ferns = .5; w.life.drawPatches(this.near, .5); }
+    this.shoot(dt); this.backdrop(dt);
     if (this.paused || this.over) { if (this.paused) this.score.stop(); else this.score.tick(this.mood, false); }
     else { this.score.tick(this.mood, !!this.now); w.sound.rain(this.rain); if (!this.rain) w.sound.ambience(dt, w.sky.day); }
     // Fades, the end of the shot and the progress bar
@@ -251,6 +253,17 @@ export class Story {
     if ((this.barAt = (this.barAt || 0) - real) < 0) { this.barAt = .25; this.drawBar(); }
     if ((this.idle = (this.idle || 0) - real) < 0 && !this.paused && !this.over) document.body.classList.remove('busy');
     if (this.t > s.len && !held && !this.paused && !this.over) { if (next) this.enter(this.i + 1); else { this.over = true; this.store.set('chapter', 0); $('filmEnd').hidden = false; document.body.classList.add('busy'); $('filmAgain').focus({ preventScroll: true }); } }
+  }
+
+  drift(dt) {
+    const w = this.world;
+    for (const f of [...this.fx]) { f.t -= dt; if (f.grow) { f.o.scale.addScalar(f.grow * dt); f.o.material.opacity = f.fade * Math.max(0, f.t / f.life); } if (f.rise) f.o.position.y += f.rise * dt; if (f.t < 0) { w.scene.remove(f.o); if (f.grow) f.o.material.dispose(); this.fx.splice(this.fx.indexOf(f), 1); } }
+  }
+  backdrop(dt) {
+    const w = this.world, P = w.people; P.flame.scale.set(1 + Math.sin(w.clock * 9) * .12, 1 + Math.sin(w.clock * 13) * .22, 1); P.glow.intensity = (34 + Math.sin(w.clock * 11) * 7) * (1.35 - (w.sky.day ?? 1)) * (this.rain > .5 ? 0 : 1); P.flame.visible = this.rain < .5;
+    const keep = w.sky.time; w.sky.rain = this.rain; w.sky.update(dt || 1e-5, w.camera, this.near, 1); if (this.paused) w.sky.time = keep;
+    w.plants.update(w.camera.position.x, w.camera.position.z); if (dt) w.life.smallLife(dt, this.near, w.sky.day);
+    if ((this.ferns = (this.ferns || 0) - dt) < 0) { this.ferns = .5; w.life.drawPatches(this.near, .5); }
   }
 
   // ---------- Words ----------
