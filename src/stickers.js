@@ -32,18 +32,6 @@ export const ART = {
   y: l('M50 36V8q0-6 6-6t6 6-6 6', '#5b5148', 3) + c(50, 62, 34, '#d81b60') + c(50, 62, 27, '#ff5f9e') + ray(5, a => `<g transform="rotate(${a} 50 62)">${p('M50 62l-6-17 6-7 6 7z', '#ffd23f')}</g>`) + c(50, 62, 7, '#fff') + e(33, 45, 9, 5, '#fff', 'opacity=".5" transform="rotate(-42 33 45)"'),
   z: p('M24 30L20 8l16 12zM76 30l4-22-16 12z', '#fff') + p('M27 24l-3-9 8 6zM73 24l3-9-8 6z', K) + p('M50 14c20 0 28 14 26 34-2 16-8 22-9 32-2 10-10 16-17 16s-15-6-17-16c-1-10-7-16-9-32-2-20 6-34 26-34z', '#fff') + p('M44 4q6-5 12 0l2 22-8 8-8-8z', K) + l('M26 36l14 5M74 36l-14 5M25 50l11 3M75 50l-11 3M29 63l9 1M71 63l-9 1', K, 5) + p('M34 76q16-8 32 0 0 20-16 20T34 76z', '#5b5148') + eye(37, 47, 4.5) + eye(63, 47, 4.5) + c(44, 82, 2.500, '#fff') + c(56, 82, 2.500, '#fff') + l('M44 89q6 4 12 0', '#fff', 2.500),
 };
-// Family portraits: skin, hair colour, clothes and a few extras.
-const man = (skin, hair, shirt, o = {}) => p('M12 99q2-27 38-27t38 27z', shirt) + p('M42 64h16v13q-8 7-16 0z', skin) + c(22, 46, 6, skin) + c(78, 46, 6, skin) + e(50, 44, 27, 29, skin)
-  + (o.bald ? p('M22 46q-4-14 4-20 0 10 2 18zM78 46q4-14-4-20 0 10-2 18z', hair) : p('M21 42Q18 10 50 10t29 32q-6-14-16-16-14 5-30 0-8 4-12 16z', hair)) + (o.beard ? p('M24 48q3 28 26 28t26-28q-6 12-14 11-12-5-24 0-8 1-14-11z', hair) : '')
-  + eye(39, 44, 4) + eye(61, 44, 4) + (o.glasses ? l('M29 44a10 10 0 1 0 20 0a10 10 0 1 0-20 0M51 44a10 10 0 1 0 20 0a10 10 0 1 0-20 0M49 44h2', '#4a3a2c', 2.6) : '') + (o.tache ? p('M50 53q-8-4-15 4 8 3 15-1 7 4 15 1-7-8-15-4z', hair) : '') + smile(50, 61, 7) + blush(30, 70, 55) + (o.cap ? p('M21 34q2-26 29-26t29 26l12 3q-3 5-14 3-27-8-56-6z', o.cap) : '');
-const woman = (skin, hair, dress, o = {}) => (o.bun ? c(50, 9, 11, hair) : '') + (o.long ? p('M18 44Q14 8 50 8t32 36l4 40H14z', hair) : p('M20 50Q14 10 50 10t30 40l-2 14H22z', hair)) + (o.veil ? p('M10 96Q8 4 50 3t40 93z', o.veil) : '') + p('M12 99q2-27 38-27t38 27z', dress) + p('M42 64h16v13q-8 7-16 0z', skin) + e(50, 46, 25, 27, skin)
-  + p('M24 46Q20 16 50 16t26 30Q70 28 50 22 30 28 24 46z', hair) + eye(40, 46, 4) + eye(60, 46, 4) + l('M34 38q5-4 11-1M55 37q6-3 11 1', K, 1.8) + (o.glasses ? l('M30 46a10 10 0 1 0 20 0a10 10 0 1 0-20 0M50 46a10 10 0 1 0 20 0a10 10 0 1 0-20 0', '#7a3b52', 2.4) : '') + c(50, 34, 2.6, '#d3122f') + p('M42 60q8 9 16 0-8 3-16 0z', '#d6405a') + blush(31, 69, 56) + c(25, 58, 3, '#ffc400') + c(75, 58, 3, '#ffc400') + l('M36 76q14 12 28 0', '#ffc400', 2.6) + (o.braid ? l('M80 50q8 18 0 40', hair, 9) + c(80, 90, 5, '#ff5f8f') : '') + (o.flower ? c(74, 24, 7, '#ff5f8f') + c(74, 24, 3, '#ffd23f') : '');
-const S1 = '#e0a37a', S2 = '#d2936a', S3 = '#e8b088', B = '#2a1c16', G = '#d9d9de';
-Object.assign(ART, {
-  papa: man(S1, B, '#1e88e5', { beard: true }), mummy: woman(S3, B, '#e0457b', { long: true, flower: true }), dada: man(S2, G, '#fff3dc', { glasses: true, tache: true }), dadi: woman(S1, G, '#fff', { bun: true, glasses: true, veil: '#ffb300' }),
-  nana: man(S3, G, '#8d6e63', { bald: true, tache: true, glasses: true }), nani: woman(S2, '#bdbdc6', '#8e3fb0', { bun: true, glasses: true }), bua: woman(S1, B, '#43a047', { bun: true, flower: true }), fufa: man(S2, B, '#ff8f1f', { tache: true }),
-  mama: man(S3, B, '#ffd23f', { cap: '#e53935' }), mami: woman(S1, B, '#00a5a5', { braid: true }), mausi: woman(S3, '#5a3320', '#e53935', { flower: true }),
-});
 export const svg = id => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="320" height="320">${ART[id]}</svg>`;
 
 // A canvas with the picture and a thick white sticker edge.

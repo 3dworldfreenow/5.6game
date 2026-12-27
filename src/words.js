@@ -36,8 +36,6 @@ const PLAIN = {
   find: 'Let\'s play find it! Look, and touch!',
   collect: 'Let\'s collect things together!',
   stickers: 'These are your stickers! Touch one!',
-  family: 'Let\'s meet the family!',
-  together: 'The whole family is here! Let\'s dance together!',
   one: 'One!', two: 'Two!', three: 'Three!',
   good1: 'Yay! You did it!', good2: 'Wow! Well done!', good3: 'Hooray! Clever you!', good4: 'Super! High five!',
   try: 'Good try! Let\'s look again.',
@@ -90,8 +88,6 @@ export const GENERAL = {
   find: 'चलो खेलें, Find it! देखो, और छुओ!',
   collect: 'चलो, सब चीज़ें इकट्ठी करें!',
   stickers: 'ये हैं आपके stickers! किसी एक को छुओ!',
-  family: 'चलो, अपने परिवार से मिलें!',
-  together: 'पूरा परिवार एक साथ! चलो, सब मिलकर नाचें!',
   one: 'One! एक!', two: 'Two! दो!', three: 'Three! तीन!',
   good1: 'Yay! शाबाश!', good2: 'Wow! बहुत बढ़िया!', good3: 'Hooray! कमाल कर दिया!', good4: 'Super! High five!',
   try: 'कोई बात नहीं! फिर से देखो।',
@@ -109,22 +105,3 @@ for (const w of WORDS) {
     [w.id + '-collect']: `तीन ${w.many} ढूँढो! Touch three ${w.many}!`,
   });
 }
-
-// The family. [id, English, Hindi, what is said when touched, the same in English]
-export const FAMILY = [
-  ['papa', 'Papa', 'पापा', 'पापा आ गए! High five, पापा!', 'Papa is here! High five, Papa!'],
-  ['mummy', 'Mummy', 'मम्मी', 'मम्मी की प्यारी सी झप्पी!', 'A big hug from Mummy!'],
-  ['dada', 'Dada ji', 'दादा जी', 'दादा जी के साथ घूमने चलो!', 'Let\'s go for a walk with Dada ji!'],
-  ['dadi', 'Dadi', 'दादी', 'दादी की कहानी, सबसे प्यारी!', 'Dadi tells the best stories!'],
-  ['nana', 'Nana ji', 'नाना जी', 'नाना जी हँसे, हा हा हा!', 'Nana ji laughs, ha ha ha!'],
-  ['nani', 'Nani', 'नानी', 'नानी ने दिया मीठा सा लड्डू!', 'Nani has a sweet laddu for you!'],
-  ['bua', 'Bua', 'बुआ', 'बुआ के साथ नाचो, छम छम छम!', 'Dance with Bua!'],
-  ['fufa', 'Fufa ji', 'फूफा जी', 'फूफा जी आए, balloon लाए!', 'Fufa ji has a balloon!'],
-  ['mama', 'Mama', 'मामा', 'मामा के साथ खेलो, boing boing!', 'Play with Mama, boing boing!'],
-  ['mami', 'Mami', 'मामी', 'मामी ने बनाया yummy हलवा!', 'Mami made yummy halwa!'],
-  ['mausi', 'Mausi', 'मौसी', 'मौसी के साथ गाओ, la la la!', 'Sing with Mausi, la la la!'],
-].map(([id, word, hindi, yay, en]) => {
-  Object.assign(LINES, { [id + '-learn']: `ये हैं ${hindi}! ${hindi} को छुओ!`, [id + '-yay']: yay, [id + '-find']: `${hindi} कहाँ हैं? ${hindi} को छुओ!`, [id + '-name']: `ये हैं ${hindi}!` });
-  Object.assign(ENGLISH, { [id + '-learn']: `This is ${word}! Touch ${word}!`, [id + '-yay']: en, [id + '-find']: `Where is ${word}? Touch ${word}!`, [id + '-name']: `This is ${word}!` });
-  return { id, word, hindi, letter: '' };
-});
