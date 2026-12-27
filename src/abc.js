@@ -28,7 +28,7 @@ export class Abc {
     this.place(0); const [x, z] = this.local(0, -2.2);
     s.put('pip', [x, z, this.face, { size: .4, v: 3.4 }]); const [a, b] = this.local(-3.4, 1.6), [c, d] = this.local(3.6, 1.8);
     s.put('tuk', [a, b, this.face - 25, { size: .36, v: 3.2 }]); s.put('kee', [c, d, this.face + 25, { size: .56, v: 3.6 }]);
-    this.camAt = null; await Promise.all([this.ready, this.voices]); if (w.mode !== 'abc') return; $('iconWalk').src = this.pics.a.url; $('iconBook').src = this.pics.d.url; $('kidTitle').textContent = this.kid ? this.kid.show + '’s ABC' : 'Pip’s ABC'; this.home(true);
+    this.camAt = null; await Promise.all([this.ready, this.voices]); if (w.mode !== 'abc') return; this.fetchAll(); $('iconWalk').src = this.pics.a.url; $('iconBook').src = this.pics.d.url; $('kidTitle').textContent = this.kid ? this.kid.show + '’s ABC' : 'Pip’s ABC'; this.home(true);
   }
   leave() { this.halt(); this.clear(); this.world.fullscreen?.(false); document.body.classList.remove('abc'); this.set.close(); }
   halt() { this.run++; for (const w of this.waits.splice(0)) w(STOP); this.quiet(); this.want = null; }
@@ -54,7 +54,7 @@ export class Abc {
   async speak(id, text, english) {
     this.quiet(); const S = this.world.sound, turn = this.turn = {}; if (S.muted) return this.rest(.5 + text.length * .05);
     if (this.files.has(id) && S.ctx) try {
-      const clip = this.clips[id] ||= await fetch(`voice/${id}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => S.ctx.decodeAudioData(b)); if (turn !== this.turn) throw STOP;
+      const clip = this.clips[id] ||= await this.load(id).then(b => S.ctx.decodeAudioData(b.slice(0))); if (turn !== this.turn) throw STOP;
       return await this.hold(end => { const n = this.node = S.ctx.createBufferSource(); n.buffer = clip; n.connect(S.out); n.onended = end; n.start(); this.timers.push({ t: clip.duration + .6, end }); });
     } catch (x) { if (x === STOP) throw x; this.files.delete(id); }
     const y = window.speechSynthesis; if (!y) return this.rest(1 + text.length * .07);
@@ -64,6 +64,11 @@ export class Abc {
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = mix ? 'hi-IN' : 'en-US'; u.pitch = 1.3; u.rate = .82; u.onend = () => end(); this.utter = u; y.speak(u);
       (this.timers ||= []).push({ t: 2.2 + text.length * .085, end }); // some phones never say that they finished
     });
+  }
+  load(id) { return (this.raw ||= {})[id] ||= fetch(`voice/${id}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(x => { delete this.raw[id]; throw x; }); }
+  async fetchAll() { // in the background, general lines first and then from the letter where the walk goes on
+    if (this.fetching) return; this.fetching = true; const at = this.store.get('abcAt', 0), ws = [...WORDS.slice(at), ...WORDS.slice(0, at)], all = [...this.files], order = [...all.filter(i => !i.includes('-')), ...ws.flatMap(w => all.filter(i => i.startsWith(w.id + '-')))];
+    const one = async () => { while (order.length) await this.load(order.shift()).catch(() => {}); }; await Promise.all([one(), one(), one()]);
   }
   quiet() { this.turn = null; this.timers = []; try { if (this.node) { this.node.onended = null; this.node.stop(); } } catch { /* already over */ } this.node = null; if (this.utter) { this.utter.onend = null; this.utter = null; window.speechSynthesis?.cancel(); } }
   pop() { const S = this.world.sound; if (S.ctx) S.tone(520, 980, .12, 'sine', .16); }
