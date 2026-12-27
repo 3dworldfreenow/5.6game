@@ -83,7 +83,7 @@ export class Abc {
   }
 
   // Where Pip, Tuk and Kee stand: in front and at the sides, so that they never hide a toy.
-  friends(f, home) { const wide = this.wide; for (const [n, u, w, turn, size, v] of [['pip', wide ? this.half(-2.8) * (home ? .01 : -.4) : 0, wide ? -2.8 : -4, wide ? -14 : -8, wide ? .36 : .4, 3.4], ['tuk', wide ? -1.6 : -3.1, wide ? 5 : 7.4, -16, .36, 3.2], ['kee', wide ? 5.6 : 3.3, wide ? 5 : 7.6, 22, .56, 3.6]]) f(n, ...this.local(u, w), turn, size, v); }
+  friends(f, home) { const wide = this.wide; for (const [n, u, w, turn, size, v] of [['pip', wide ? this.half(-2.8) * (home ? .01 : -.4) : 0, wide ? (home ? -4.3 : -2.8) : -4, wide ? -14 : -8, wide ? .36 : .4, 3.4], ['tuk', wide ? -1.6 : -3.1, wide ? 5 : 7.4, -16, .36, 3.2], ['kee', wide ? 5.6 : 3.3, wide ? 5 : 7.6, 22, .56, 3.6]]) f(n, ...this.local(u, w), turn, size, v); }
   turned(deg) { return this.set.stage.a - (this.face + deg) * Math.PI / 180; } // 0 looks at the camera
   get wide() { return this.world.camera.aspect > 1; }
   ground(u, w) { const [x, z] = this.set.at(...this.local(u, w)); return new THREE.Vector3(x, heightAt(x, z), z); }
