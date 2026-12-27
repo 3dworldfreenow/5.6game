@@ -51,6 +51,8 @@ Then open <http://localhost:8000>.
 
 - `src/life.js`: the ecosystem. Lifespans, limits and strength are in `NEEDS`, starting numbers in `START`
 - `src/people.js`: the explorer, the camp crew and their guns
+- `src/script.js`: the film, shot by shot: cast, camera, words and music
+- `src/story.js`: plays the film; `src/score.js`: its music
 - `src/journal.js`: the field journal
 - `src/main.js`: controls, the player, camera, menus
 - `src/dinos.js`: animal shapes, colours, speeds (`SPECIES`) and animation

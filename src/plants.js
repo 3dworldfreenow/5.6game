@@ -170,12 +170,13 @@ export { fern as fernShape, flower as flowerShape };
 
 export function makePlants(scene, shared, light) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-  mat.onBeforeCompile = s => {
-    s.uniforms.uTime = shared.uTime; s.uniforms.uSee = shared.uSee;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vTall;')
+  const low = mat.clone(), dress = (s, cut) => {
+    s.uniforms.uTime = shared.uTime; s.uniforms.uSee = shared.uSee; if (cut) s.uniforms.uMow = shared.uMow;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vTall;' + (cut ? 'uniform vec3 uMow;' : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTall=0.;
         #ifdef USE_INSTANCING
+        ${cut ? 'transformed.y*=mix(.28,1.,smoothstep(uMow.z*.75,uMow.z+.1,distance(instanceMatrix[3].xz,uMow.xy)));' : ''}
         vTall=(mat3(instanceMatrix)*position).y;
         float bend=min(position.y*.02,.35)*length(position.xz)*.25+min(position.y,1.5)*.02;
         transformed.x+=sin(uTime*1.6+instanceMatrix[3].x*.15+position.z)*bend;
@@ -191,6 +192,8 @@ export function makePlants(scene, shared, light) {
     // Light both faces of a leaf the same way.
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
+  mat.onBeforeCompile = s => dress(s, false); low.onBeforeCompile = s => dress(s, true); // low plants can be kept short around a story scene
+  low.customProgramCacheKey = () => 'low';
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const r = seeded(77), chunks = [], solids = new Map(), CH = 100, trees = [], falling = new Set();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
@@ -266,12 +269,13 @@ export function makePlants(scene, shared, light) {
       }
     }
     for (const list of cells.values()) {
-      const mesh = new THREE.InstancedMesh(geo, k.tilt ? stone : mat, list.length), mid = new THREE.Vector3();
+      const mesh = new THREE.InstancedMesh(geo, k.tilt ? stone : k.r ? mat : low, list.length), mid = new THREE.Vector3();
       list.forEach(([x, y, z, s, a, w], i) => {
         e.set(k.tilt ? w - 0.5 : (w - 0.5) * 0.12, a, k.tilt ? 0.3 - w * 0.5 : 0);
         mesh.setMatrixAt(i, m.compose(v.set(x, y, z), q.setFromEuler(e), sc.setScalar(s)));
         if (k.colors) tint.set(k.colors[Math.floor(w * k.colors.length)]); else tint.setHSL(0.16 + w * 0.12, 0.25, clamp(0.68 + w * 0.3, 0, 1));
         if (k.tilt) tint.setScalar(0.75 + w * 0.3);
+        if (list[i].solid && !k.life) list[i].solid.rock = { mesh, i };
         mesh.setColorAt(i, tint); mid.x += x / list.length; mid.z += z / list.length;
       });
       if (k.life) {
@@ -288,7 +292,17 @@ export function makePlants(scene, shared, light) {
   }
   for (let i = trees.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [trees[i], trees[j]] = [trees[j], trees[i]]; }
   return {
-    mat, trees, grow, forest, near,
+    // Takes trees and rocks inside a circle off the stage. Returns a function that puts them back.
+    clear(x, z, radius) {
+      const back = [];
+      near(x, z, radius, s => {
+        const o = s.tree || s.rock, was = new THREE.Matrix4(), r0 = s.r; if (!o) return;
+        o.mesh.getMatrixAt(o.i, was); o.mesh.setMatrixAt(o.i, new THREE.Matrix4().makeScale(0, 0, 0)); o.mesh.instanceMatrix.needsUpdate = true; s.r = 0;
+        back.push(() => { o.mesh.setMatrixAt(o.i, was); o.mesh.instanceMatrix.needsUpdate = true; s.r = r0; });
+      });
+      return () => back.forEach(f => f());
+    },
+    mat, low, trees, grow, forest, near,
     update(px, pz) { for (const c of chunks) c.mesh.visible = Math.hypot(c.mid.x - px, c.mid.z - pz) < c.far; },
     block(x, z, r) { addSolid({ x, z, r }); },
     // Pushes a circle out of trunks and rocks.

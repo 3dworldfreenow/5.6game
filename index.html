@@ -66,11 +66,36 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
 #acts{right:18px;flex-direction:column;gap:12px}#acts button{width:112px;min-height:54px;opacity:.94;touch-action:none}
 @media(pointer:coarse){#stick{display:block}#acts{display:none!important}#cross{display:none!important}#watch,#book,#pace,#time{display:none}#extras{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#extras button{font-size:15px}#touchKeys{display:block;font-size:15px}#toast{bottom:auto;top:46%}#map{width:104px;height:104px}#keys{display:none}#card{width:176px;padding:8px 10px 10px}#who{font-size:15px}#tools div{max-width:176px}}
 @media(max-width:900px) and (orientation:portrait){#panel{inset:auto 0 0;width:100%;max-height:66%;justify-content:flex-start;padding:60px 18px 18px;background:linear-gradient(0deg,#0f2a21f7 78%,#0f2a2100)}h1{font-size:38px}p{margin:8px 0}#picker{gap:6px}#picker button{padding:4px 10px;font-size:15px}}
-@media(max-height:560px) and (orientation:landscape){#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:98px;bottom:auto;width:min(340px,calc(100% - 420px))}#map{width:76px;height:76px}#tools{flex-direction:row-reverse;align-items:start;gap:8px}#tools div{max-width:none;flex-wrap:nowrap;gap:5px}#tools button{font-size:14px;padding:3px 8px}#card{width:160px}#acts{flex-direction:row;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:250px}#stick{width:128px;height:128px}#stick i{inset:36px}}
+@media(max-height:560px) and (orientation:landscape){#panel h1{order:-2}#panel #start{order:-1;margin:4px 0 8px;flex-wrap:nowrap}#panel #go,#film{font-size:16px;padding:9px 14px;margin:0;white-space:nowrap}#panel{justify-content:flex-start;padding-block:14px}#lead,#fact{display:none}#picker{gap:6px}#picker button{min-height:40px;padding:3px 10px;font-size:15px}#go{margin-top:10px}h1{font-size:34px}p{margin:7px 0}#toast{top:98px;bottom:auto;width:min(340px,calc(100% - 420px))}#map{width:76px;height:76px}#tools{flex-direction:row-reverse;align-items:start;gap:8px}#tools div{max-width:none;flex-wrap:nowrap;gap:5px}#tools button{font-size:14px;padding:3px 8px}#card{width:160px}#acts{flex-direction:row;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:250px}#stick{width:128px;height:128px}#stick i{inset:36px}}
 @media(max-height:680px) and (min-width:901px){#panel p{margin:7px 0}#fact{min-height:0}#keys{margin-top:10px}#picker button{min-height:40px;padding:2px 11px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#start{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#film{font-size:18px;background:var(--gold);padding:11px 18px;border-radius:15px}#filmNote{font-size:15px;margin:9px 0 0}
+#filmBox{display:none}.film #filmBox{display:block}.film :is(#panel,#hud){display:none}
+#filmBox,#filmTouch,#fadeOut{position:absolute;inset:0}#filmBox:before,#filmBox:after{content:"";position:absolute;left:0;right:0;height:var(--bar);background:#000}#filmBox{--bar:max(8vh,34px)}#filmBox:before{top:0}#filmBox:after{bottom:0}
+#fadeOut{background:#000;opacity:0;pointer-events:none}#filmTouch{background:none;border:0;border-radius:0;width:100%;min-height:0}#filmTouch:active{transform:none}
+#subs{position:absolute;z-index:1;left:50%;bottom:calc(var(--bar) + 10px);transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100% - 32px));font-size:clamp(18px,2.5vw,26px);line-height:1.35;text-align:center;text-wrap:balance;text-shadow:0 2px 3px #000,0 0 14px #000,0 0 3px #000;pointer-events:none}#subs b{color:var(--gold)}
+#filmCard{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;pointer-events:none;text-shadow:0 3px 24px #000b,0 2px 4px #0009;padding:0 20px}
+#filmCard h2{font-size:clamp(40px,8vw,92px)}#filmCard p{font-size:clamp(19px,3vw,32px);margin:10px 0}#filmCard small{font-size:clamp(17px,2vw,22px);color:var(--gold)}
+#filmCard.on{animation:card 5.5s both}#filmCard.long{animation-duration:11.5s}@keyframes card{0%,8%{opacity:0}26%,72%{opacity:1}100%{opacity:0}}
+#filmCtl{position:absolute;z-index:2;left:0;right:0;top:0;padding:8px 14px 14px;background:linear-gradient(#000d,#0000);opacity:0;visibility:hidden;transition:opacity .25s}.busy #filmCtl{opacity:1;visibility:visible}
+#filmCtl div{display:flex;gap:7px;align-items:center}#filmCtl button{font-size:15px;padding:4px 11px}#filmName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+#filmBar{margin-bottom:4px}#filmCtl #filmBar button{flex:1 1 0;min-width:0;min-height:26px;padding:10px 0;background:none;border:0;border-radius:0}#filmBar i{display:block;height:6px;border-radius:3px;background:linear-gradient(var(--gold) 0 0) left/100% no-repeat;transform-origin:left}#filmBar button{position:relative}#filmBar button:before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#fff4}
+#filmEnd{position:absolute;z-index:3;left:0;right:0;bottom:14vh;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}#filmEnd button{font-size:18px;padding:10px 20px}
+@media(max-width:560px){#filmName{order:-1;flex:1 0 100%}#filmCtl div:last-child{flex-wrap:wrap}#filmBox{--bar:11vh}}
+@media(prefers-reduced-motion:reduce){#filmCard.on{animation-timing-function:steps(1)}}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js",
+"./src/dinos.js":"./src/dinos.js?v=dev",
+"./src/journal.js":"./src/journal.js?v=dev",
+"./src/life.js":"./src/life.js?v=dev",
+"./src/people.js":"./src/people.js?v=dev",
+"./src/plants.js":"./src/plants.js?v=dev",
+"./src/score.js":"./src/score.js?v=dev",
+"./src/script.js":"./src/script.js?v=dev",
+"./src/sky.js":"./src/sky.js?v=dev",
+"./src/sound.js":"./src/sound.js?v=dev",
+"./src/story.js":"./src/story.js?v=dev",
+"./src/terrain.js":"./src/terrain.js?v=dev"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="3D view of the dinosaur island"></canvas>
@@ -93,7 +118,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
   <p id="lead">A living island. Animals eat, drink, hunt, nest and grow old. Join them, or just watch.</p>
   <div id="picker" role="group" aria-label="Choose your animal"></div>
   <p id="fact"></p>
-  <button id="go" disabled>Growing the jungle…</button>
+  <div id="start"><button id="go" disabled>Growing the jungle…</button><button id="film">Watch the story</button></div>
+  <p id="filmNote">The story is a 16 minute film: a lost boy, his dinosaur family, and the hunters.</p>
   <ul id="keys"><li>WASD or arrows: move</li><li>Shift: run</li><li id="jumpKey">Space: jump</li><li>E: eat and drink</li><li id="hitKey">Double click or G: attack</li><li>N: make a nest</li><li>R: roar</li><li>Drag: look, scroll: zoom</li><li>V: camera angle</li><li>F: watch another animal</li><li>J: field journal</li><li>T: time of day, P: menu</li></ul>
   <p id="touchKeys"></p>
   <div id="extras"><button id="mFull">Full screen</button><button id="mWatch">Watch</button><button id="mPace">Speed 1×</button><button id="mTime">Time</button><button id="mNest">Nest</button></div>
@@ -121,7 +147,13 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
     <article><h3>Old stories</h3><p>Richard Owen coined the word Dinosauria in 1842. H. N. Hutchinson’s <cite>Extinct Monsters</cite> (1892) brought these animals to many readers, and Arthur Conan Doyle’s <cite>The Lost World</cite> (1912) sent explorers to meet them alive. Somewhere on this island is an old expedition camp.</p></article>
   </div>
 </section>
+<div id="filmBox">
+  <button id="filmTouch" aria-label="Show or hide the film controls"></button>
+  <div id="fadeOut"></div><div id="filmCard"></div><div id="subs" aria-live="polite"></div>
+  <div id="filmCtl"><div id="filmBar" role="group" aria-label="Chapters"></div><div><span id="filmName"></span><button id="filmBack" aria-label="Chapter back">Back</button><button id="filmPlay">Pause</button><button id="filmNext" aria-label="Next chapter">Next</button><button id="filmVoice">Voice on</button><button id="filmQuit">Exit</button></div></div>
+  <div id="filmEnd" hidden><button id="filmAgain">Watch again</button><button id="filmDone">Explore the island</button></div>
+</div>
 <div id="tip" hidden></div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=dev"></script>
 </body>
 </html>

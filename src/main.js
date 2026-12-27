@@ -8,6 +8,7 @@ import { Sound } from './sound.js';
 import { Life, WORDS, cellOf } from './life.js';
 import { MAN, MAN_NEED, People, Person } from './people.js';
 import { NEEDS } from './life.js';
+import { Story } from './story.js';
 import { Journal } from './journal.js';
 
 const $ = id => document.getElementById(id);
@@ -95,6 +96,7 @@ class World {
   bind() {
     const gameKeys = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     addEventListener('keydown', e => {
+      if (this.mode === 'story') return this.story.key(e);
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
       if (this.mode !== 'play' || this.journal.open) return;
@@ -140,6 +142,11 @@ class World {
     $('mPace').onclick = () => $('pace').click(); $('mTime').onclick = () => { this.skipTime(); };
     for (const id of ['full', 'mFull']) { $(id).hidden = !document.documentElement.requestFullscreen; $(id).onclick = () => { this.fullscreen(!document.fullscreenElement); $(id).blur(); }; }
     document.addEventListener('fullscreenchange', () => { $('mFull').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; $('full').setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'); });
+    // Browsers send no click for a second finger, so buttons did nothing while a thumb was on the wheel.
+    let made = 0;
+    $('hud').addEventListener('pointerup', e => { const b = e.target.closest('button'); if (e.pointerType === 'touch' && !e.isPrimary && b) { b.click(); made = performance.now(); } });
+    $('hud').addEventListener('click', e => { if (e.isTrusted && performance.now() - made < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
     $('camera').onclick = () => { this.showViews($('views').hidden); $('camera').blur(); };
     for (const b of document.querySelectorAll('#views button')) b.onclick = () => { this.setView(b.dataset.view, true); this.showViews(false); b.blur(); };
     view.addEventListener('pointerdown', () => this.showViews(false));
@@ -226,6 +233,8 @@ class World {
     if (me.person) this.toCamp(); else { me.pos.set(-4, 0, 18); if (this.life.campAt && Math.hypot(this.life.campAt.x + 4, this.life.campAt.z - 18) < 70) me.pos.set(60, 0, -110); this.plants.collide(me.pos, me.radius); me.pos.y = heightAt(me.pos.x, me.pos.z); this.look = null; }
     this.toast(me.person ? 'You were knocked out. The crew carried you back to camp.' : 'You were badly hurt, and woke up later in a safer place.', 6);
   }
+
+  tellStory() { this.sound.wake(); this.watch = null; this.keys.clear(); this.journal.close?.(); (this.story ||= new Story(this, store)).start(); }
 
   roar() {
     const me = this.me; if (!this.playing || this.watch || me.call > .5) return;
@@ -401,7 +410,7 @@ class World {
 
   // ---------- Frame ----------
   step(dt) {
-    this.clock += dt;
+    this.clock += dt; if (this.mode === 'story') return this.story.step(dt);
     const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
     if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
     if (playing && !this.watch) { this.movePlayer(dt); this.playerNeeds(dt); }
