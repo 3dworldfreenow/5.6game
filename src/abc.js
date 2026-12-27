@@ -2,7 +2,7 @@
 // a wrong picture just says its own name, and the game asks again by itself.
 import * as THREE from 'three';
 import { clamp, heightAt, lerp } from './terrain.js';
-import { readNames } from './names.js';
+import { readNames, saveName } from './names.js';
 import { ENGLISH, LINES, WORDS } from './words.js';
 import { LIVE, album, basket, glassToLook, hindiFont, photos, sign, stand, text, toy } from './toys.js';
 
@@ -27,11 +27,19 @@ export class Abc {
     w.sky.shared.uMow.value.set(s.stage.x, s.stage.z, s.stage.mow); document.body.classList.add('abc');
     this.place(0);
     this.friends((n, x, z, turn, size, v) => s.put(n, [x, z, this.face + turn, { size, v }]), true);
-    this.camAt = null; await Promise.all([this.ready, this.voices]); if (w.mode !== 'abc') return; this.fetchAll(); $('kidTitle').textContent = this.kid ? this.kid.show + '’s ABC' : 'Pip’s ABC'; this.home(true);
+    this.camAt = null; await Promise.all([this.ready, this.voices]); if (w.mode !== 'abc') return; this.fetchAll(); this.askName();
+  }
+  // Whoever comes to play types a name first. The last name is already there, so then it is only one touch.
+  askName() {
+    this.halt(); this.clear(); this.show('kidName'); const i = $('kidType'); i.value = this.kid?.show || '';
+    this.go(async () => { await this.rest(.5); await this.speak('ask', 'Hello! आपका नाम क्या है?', 'Hello! What is your name?'); });
+  }
+  named() {
+    this.kid = saveName(this.store, $('kidType').value); $('kidType').blur(); const title = (this.kid?.show || 'Pip') + '’s ABC'; $('kidTitle').textContent = title; $('abc').textContent = this.kid ? title : 'ABC for kids'; scrollTo(0, 0); this.home(true);
   }
   leave() { this.halt(); this.clear(); this.world.fullscreen?.(false); document.body.classList.remove('abc'); this.set.close(); }
   halt() { this.run++; for (const w of this.waits.splice(0)) w(STOP); this.quiet(); this.want = null; }
-  show(id) { for (const k of ['kidHome', 'kidBook']) $(k).hidden = k !== id; $('kidBack').hidden = id === 'kidHome'; $('kidQuit').hidden = id !== 'kidHome'; $('kidCard').hidden = !!id; $('kidCard').textContent = ''; }
+  show(id) { for (const k of ['kidName', 'kidHome', 'kidBook']) $(k).hidden = k !== id; const first = id === 'kidHome' || id === 'kidName'; $('kidBack').hidden = first; $('kidQuit').hidden = !first; $('kidCard').hidden = !!id; $('kidCard').textContent = ''; }
   home(hello) { this.halt(); this.clear(); this.show('kidHome'); $('kidMute').textContent = this.world.sound.muted ? 'Sound off' : 'Sound on'; $('kidCount').textContent = this.have.size || ''; this.gate(); this.go(async () => { await this.rest(.6); await this.say('hello'); }, !hello); }
   book() {
     this.halt(); this.clear(); this.show('kidBook'); this.pics ||= photos(this.world.renderer, WORDS.map(w => w.id)); const g = $('kidGrid'); g.textContent = '';
@@ -117,7 +125,7 @@ export class Abc {
   // Waits for a touch on one picture. After a while it asks again and the right picture waves.
   tapped(ask, good) { this.want = { ask, good, idle: 0 }; return this.hold(end => { this.want.end = t => { this.want = null; end(t); }; }); }
   touch(px, py) {
-    if ($('kidHome').hidden === false || $('kidBook').hidden === false) return;
+    if ($('kidHome').hidden === false || $('kidBook').hidden === false || !$('kidName').hidden) return;
     const cam = this.world.camera, v = new THREE.Vector3(), tall = innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)); let best = null, q = 1;
     for (const t of [...this.things].reverse()) { if (t.fly || t.age < .2) continue; v.copy(t.o.position); const d = v.distanceTo(cam.position); v.project(cam); const r = Math.max(46, t.r * tall / d * 1.15), k = Math.hypot((v.x + 1) / 2 * innerWidth - px, (1 - v.y) / 2 * innerHeight - py) / r; if (k < q) { q = k; best = t; } }
     if (best && this.want) { this.want.end(best); return; }
@@ -227,7 +235,9 @@ export class Abc {
     const q = $('kidQuit'); let t; const off = () => { clearTimeout(t); q.classList.remove('down'); }; // grown-ups hold this button for a moment
     q.addEventListener('pointerdown', () => { q.classList.add('down'); t = setTimeout(() => { off(); this.leave(); }, 1500); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) q.addEventListener(n, off); q.addEventListener('contextmenu', e => e.preventDefault());
     q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat) this.leave(); });
-    document.addEventListener('visibilitychange', () => { if (this.world.mode !== 'abc') return; if (document.hidden) { this.halt(); this.set.score.stop(); } else this.home(); });
+    document.addEventListener('visibilitychange', () => { if (this.world.mode !== 'abc') return; if (document.hidden) { this.halt(); this.set.score.stop(); } else if ($('kidName').hidden) this.home(); });
+    addEventListener('resize', () => { clearTimeout(this.again); this.again = setTimeout(() => { if (this.world.mode === 'abc' && !$('kidHome').hidden) { this.clear(); this.gate(); } }, 350); }); // turned, or the keyboard closed
+    $('kidName').onsubmit = e => { e.preventDefault(); this.pop(); this.named(); };
   }
-  key(e) { if (e.code === 'Escape') $('kidHome').hidden ? this.home() : this.leave(); }
+  key(e) { if (e.code === 'Escape') $('kidHome').hidden && $('kidName').hidden ? this.home() : this.leave(); }
 }

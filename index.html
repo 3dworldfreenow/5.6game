@@ -85,6 +85,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
 @media(prefers-reduced-motion:reduce){#filmCard.on{animation-timing-function:steps(1)}}
 #kid{display:none}.abc #kid{display:block}.abc :is(#panel,#hud){display:none}#kid,#kidTouch,#kidHome,#kidBook{position:absolute;inset:0}#kidTouch{touch-action:none}
 #kidHome{pointer-events:none}#kidMute,#kidQuit{pointer-events:auto}
+#kidName:not([hidden]){position:absolute;left:50%;top:max(74px,16vh);transform:translateX(-50%);width:min(500px,calc(100% - 28px));padding:14px 18px 18px;border-radius:20px;background:linear-gradient(#a97844,#8b5c31 48%,#7c5029 50%,#94643a);border:4px solid #4d3019;box-shadow:0 6px 0 #3a2412,0 14px 30px #0005;text-align:center}#kidName label{display:block;font-size:clamp(24px,6vmin,34px);line-height:1.25;color:#ffcf3a;text-shadow:0 2px 0 #3a2412}#kidName small{display:block;font-size:17px;color:#fff3d1}#kidName div{display:flex;gap:10px;margin-top:10px}#kidType{flex:1;min-width:0;font:900 26px Nunito,sans-serif;padding:8px 14px;border:3px solid #4d3019;border-radius:14px;background:#fff6e0;color:#3a2412;user-select:text;-webkit-user-select:text}#kidName button{font-size:24px;padding:8px 20px;border-radius:14px;background:#5cb83f;border:3px solid #2f6b1c;color:#fff}
 #kidRow button{position:absolute;pointer-events:auto;opacity:0;min-height:0;padding:0;border-radius:50%}#kidRow button:focus-visible{opacity:.35}
 #kidTitle,#kidCard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #kidBack,#kidQuit,#kidMute{position:absolute;top:12px;z-index:2;background:linear-gradient(#a97844,#8b5c31 48%,#7c5029 50%,#94643a);border:3px solid #4d3019;color:#fff3d1;text-shadow:0 2px 0 #3a2412;box-shadow:0 4px 0 #3a2412}#kidBack{left:12px;width:68px;height:68px;border-radius:20px;padding:0}#kidBack svg{width:38px;display:block;margin:auto}#kidBack path{fill:#fff3d1}#kidQuit{right:12px;font-size:14px;overflow:hidden;touch-action:none}#kidMute{left:12px;font-size:14px}
@@ -168,6 +169,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2px 6px 
 <div id="kid">
   <div id="kidTouch" role="application" aria-label="Touch the pictures"></div>
   <div id="kidCard" aria-live="polite"></div>
+  <form id="kidName" hidden autocomplete="off"><label for="kidType">आपका नाम क्या है?<small>What is your name?</small></label>
+    <div><input id="kidType" type="text" maxlength="16" placeholder="Name / नाम" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"><button>Play</button></div></form>
   <div id="kidHome" hidden><button id="kidMute">Sound on</button><h2 id="kidTitle">Pip’s ABC</h2><div id="kidRow">
     <button id="kidWalk">A to Z</button><button id="kidFind">Find it</button><button id="kidCollect">Collect</button><button id="kidStickers">Stickers <b id="kidCount"></b></button></div></div>
   <div id="kidBook" hidden><div id="kidGrid"></div></div>

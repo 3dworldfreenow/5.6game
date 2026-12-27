@@ -52,7 +52,7 @@ Then open <http://localhost:8000>.
 - `src/life.js`: the ecosystem. Lifespans, limits and strength are in `NEEDS`, starting numbers in `START`
 - `src/people.js`: the explorer, the camp crew and their guns
 - `src/abc.js`: Pip's ABC, a touch game for small children; `src/words.js` its words, `src/toys.js` its 3D toys, signs and basket
-- `src/names.js`: a personal link can give the child's name to the ABC game; it stays on that phone
+- `src/names.js`: the child's name in the ABC game, typed at the start or given by a personal link; it stays on that phone
 - `voice/`: put recorded voice files here, see `voice/SCRIPT.md`; without them the browser's own voice speaks
 - `src/script.js`: the film, shot by shot: cast, camera, words and music
 - `src/story.js`: plays the film; `src/score.js`: its music
