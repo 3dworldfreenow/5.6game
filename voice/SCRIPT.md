@@ -1,8 +1,8 @@
 # ElevenLabs voice script for Pip's ABC
 
-145 short lines, about 5,157 characters in total. Until a file is here, the game speaks that line with the phone's own voice.
+145 short lines, about 5,166 characters in total. Until a file is here, the game speaks that line with the phone's own voice.
 
-**Voice:** warm, happy, young-sounding storyteller. Slow and clear, with a smile, for a 3 year old.
+**Voice:** warm, happy, young-sounding storyteller. Slow and clear, with a smile, for a 3 year old. The lines mix Hindi and English, so choose a voice that speaks Hindi well (an Indian voice is best).
 **Settings to start with:** model Multilingual v2, speed 0.85, stability 45%, similarity 80%, style 35%.
 
 ## By hand
@@ -19,252 +19,252 @@ Never save the key in this repository, because everyone can read it.
 ## General lines
 | File name | Words |
 |---|---|
-| `hello.mp3` | Hello! I am Pip, the baby dinosaur! Do you want to play with me? |
-| `walk.mp3` | Let's go for a walk, and find the letters! |
-| `find.mp3` | Let's play find it! Look, and touch! |
-| `collect.mp3` | Let's collect things together! |
-| `stickers.mp3` | These are your stickers! Touch one! |
-| `one.mp3` | One! |
-| `two.mp3` | Two! |
-| `three.mp3` | Three! |
-| `good1.mp3` | Yay! You did it! |
-| `good2.mp3` | Wow! Well done! |
-| `good3.mp3` | Hooray! Clever you! |
+| `hello.mp3` | Hello! मैं हूँ Pip, छोटा सा dinosaur! मेरे साथ खेलोगे? |
+| `walk.mp3` | चलो, घूमने चलें, और A B C सीखें! |
+| `find.mp3` | चलो खेलें, Find it! देखो, और छुओ! |
+| `collect.mp3` | चलो, सब चीज़ें इकट्ठी करें! |
+| `stickers.mp3` | ये हैं आपके stickers! किसी एक को छुओ! |
+| `one.mp3` | One! एक! |
+| `two.mp3` | Two! दो! |
+| `three.mp3` | Three! तीन! |
+| `good1.mp3` | Yay! शाबाश! |
+| `good2.mp3` | Wow! बहुत बढ़िया! |
+| `good3.mp3` | Hooray! कमाल कर दिया! |
 | `good4.mp3` | Super! High five! |
-| `try.mp3` | Good try! Let's look again. |
-| `party.mp3` | Dance time! Shake your tail, like a dinosaur! |
-| `done.mp3` | You know your A, B, C, from A to Z! Pip is so proud of you! |
+| `try.mp3` | कोई बात नहीं! फिर से देखो। |
+| `party.mp3` | Dance time! Dinosaur की तरह पूँछ हिलाओ! |
+| `done.mp3` | वाह! A से Z तक, आपको सब आ गया! Pip बहुत खुश है! |
 
 ## A: Apple
 | File name | Words |
 |---|---|
-| `a-learn.mp3` | A! A is for Apple. Touch the apple! |
-| `a-yay.mp3` | Yum, yum! A crunchy apple! A, Apple! |
-| `a-find.mp3` | Where is the apple? Touch the apple! |
-| `a-name.mp3` | This is an apple. A, Apple! |
-| `a-collect.mp3` | Collect three apples! Touch all the apples! |
+| `a-learn.mp3` | A! A for Apple! Apple यानी सेब! सेब को छुओ! |
+| `a-yay.mp3` | Yum yum! कितना मीठा सेब! A for Apple! |
+| `a-find.mp3` | Apple कहाँ है? सेब को छुओ! |
+| `a-name.mp3` | यह है Apple, यानी सेब! A for Apple! |
+| `a-collect.mp3` | तीन apples ढूँढो! Touch three apples! |
 
 ## B: Ball
 | File name | Words |
 |---|---|
-| `b-learn.mp3` | B! B is for Ball. Touch the ball! |
-| `b-yay.mp3` | Boing, boing! A bouncy ball! B, Ball! |
-| `b-find.mp3` | Where is the ball? Touch the ball! |
-| `b-name.mp3` | This is a ball. B, Ball! |
-| `b-collect.mp3` | Collect three balls! Touch all the balls! |
+| `b-learn.mp3` | B! B for Ball! Ball यानी गेंद! गेंद को छुओ! |
+| `b-yay.mp3` | Boing boing! उछलती गेंद! B for Ball! |
+| `b-find.mp3` | Ball कहाँ है? गेंद को छुओ! |
+| `b-name.mp3` | यह है Ball, यानी गेंद! B for Ball! |
+| `b-collect.mp3` | तीन balls ढूँढो! Touch three balls! |
 
 ## C: Cat
 | File name | Words |
 |---|---|
-| `c-learn.mp3` | C! C is for Cat. Touch the cat! |
-| `c-yay.mp3` | Meow! Hello, little cat! C, Cat! |
-| `c-find.mp3` | Where is the cat? Touch the cat! |
-| `c-name.mp3` | This is a cat. C, Cat! |
-| `c-collect.mp3` | Collect three cats! Touch all the cats! |
+| `c-learn.mp3` | C! C for Cat! Cat यानी बिल्ली! बिल्ली को छुओ! |
+| `c-yay.mp3` | Meow! प्यारी सी बिल्ली! C for Cat! |
+| `c-find.mp3` | Cat कहाँ है? बिल्ली को छुओ! |
+| `c-name.mp3` | यह है Cat, यानी बिल्ली! C for Cat! |
+| `c-collect.mp3` | तीन cats ढूँढो! Touch three cats! |
 
 ## D: Dinosaur
 | File name | Words |
 |---|---|
-| `d-learn.mp3` | D! D is for Dinosaur. Touch the dinosaur! |
-| `d-yay.mp3` | Roar! A friendly dinosaur! D, Dinosaur! |
-| `d-find.mp3` | Where is the dinosaur? Touch the dinosaur! |
-| `d-name.mp3` | This is a dinosaur. D, Dinosaur! |
-| `d-collect.mp3` | Collect three dinosaurs! Touch all the dinosaurs! |
+| `d-learn.mp3` | D! D for Dinosaur! डायनासोर को छुओ! |
+| `d-yay.mp3` | Roar! हमारा दोस्त डायनासोर! D for Dinosaur! |
+| `d-find.mp3` | Dinosaur कहाँ है? डायनासोर को छुओ! |
+| `d-name.mp3` | यह है Dinosaur! D for Dinosaur! |
+| `d-collect.mp3` | तीन dinosaurs ढूँढो! Touch three dinosaurs! |
 
 ## E: Egg
 | File name | Words |
 |---|---|
-| `e-learn.mp3` | E! E is for Egg. Touch the egg! |
-| `e-yay.mp3` | Tap, tap! Who is in the egg? E, Egg! |
-| `e-find.mp3` | Where is the egg? Touch the egg! |
-| `e-name.mp3` | This is an egg. E, Egg! |
-| `e-collect.mp3` | Collect three eggs! Touch all the eggs! |
+| `e-learn.mp3` | E! E for Egg! Egg यानी अंडा! अंडे को छुओ! |
+| `e-yay.mp3` | Tap tap! अंडे के अंदर कौन है? E for Egg! |
+| `e-find.mp3` | Egg कहाँ है? अंडे को छुओ! |
+| `e-name.mp3` | यह है Egg, यानी अंडा! E for Egg! |
+| `e-collect.mp3` | तीन eggs ढूँढो! Touch three eggs! |
 
 ## F: Fish
 | File name | Words |
 |---|---|
-| `f-learn.mp3` | F! F is for Fish. Touch the fish! |
-| `f-yay.mp3` | Splish, splash! A little fish! F, Fish! |
-| `f-find.mp3` | Where is the fish? Touch the fish! |
-| `f-name.mp3` | This is a fish. F, Fish! |
-| `f-collect.mp3` | Collect three fish! Touch all the fish! |
+| `f-learn.mp3` | F! F for Fish! Fish यानी मछली! मछली को छुओ! |
+| `f-yay.mp3` | Splish splash! नन्ही सी मछली! F for Fish! |
+| `f-find.mp3` | Fish कहाँ है? मछली को छुओ! |
+| `f-name.mp3` | यह है Fish, यानी मछली! F for Fish! |
+| `f-collect.mp3` | तीन fish ढूँढो! Touch three fish! |
 
 ## G: Grapes
 | File name | Words |
 |---|---|
-| `g-learn.mp3` | G! G is for Grapes. Touch the grapes! |
-| `g-yay.mp3` | Yum, yum! Sweet, sweet grapes! G, Grapes! |
-| `g-find.mp3` | Where are the grapes? Touch the grapes! |
-| `g-name.mp3` | These are grapes. G, Grapes! |
-| `g-collect.mp3` | Collect three grapes! Touch all the grapes! |
+| `g-learn.mp3` | G! G for Grapes! Grapes यानी अंगूर! अंगूर को छुओ! |
+| `g-yay.mp3` | Yum yum! मीठे मीठे अंगूर! G for Grapes! |
+| `g-find.mp3` | Grapes कहाँ हैं? अंगूर को छुओ! |
+| `g-name.mp3` | ये हैं Grapes, यानी अंगूर! G for Grapes! |
+| `g-collect.mp3` | तीन grapes ढूँढो! Touch three grapes! |
 
 ## H: Hat
 | File name | Words |
 |---|---|
-| `h-learn.mp3` | H! H is for Hat. Touch the hat! |
-| `h-yay.mp3` | Peekaboo! A big, big hat! H, Hat! |
-| `h-find.mp3` | Where is the hat? Touch the hat! |
-| `h-name.mp3` | This is a hat. H, Hat! |
-| `h-collect.mp3` | Collect three hats! Touch all the hats! |
+| `h-learn.mp3` | H! H for Hat! Hat यानी टोपी! टोपी को छुओ! |
+| `h-yay.mp3` | Peekaboo! बड़ी सी टोपी! H for Hat! |
+| `h-find.mp3` | Hat कहाँ है? टोपी को छुओ! |
+| `h-name.mp3` | यह है Hat, यानी टोपी! H for Hat! |
+| `h-collect.mp3` | तीन hats ढूँढो! Touch three hats! |
 
 ## I: Ice cream
 | File name | Words |
 |---|---|
-| `i-learn.mp3` | I! I is for Ice cream. Touch the ice cream! |
-| `i-yay.mp3` | Brrr! Cold, yummy ice cream! I, Ice cream! |
-| `i-find.mp3` | Where is the ice cream? Touch the ice cream! |
-| `i-name.mp3` | This is an ice cream. I, Ice cream! |
-| `i-collect.mp3` | Collect three ice creams! Touch all the ice creams! |
+| `i-learn.mp3` | I! I for Ice cream! आइसक्रीम को छुओ! |
+| `i-yay.mp3` | Brrr! ठंडी ठंडी आइसक्रीम! I for Ice cream! |
+| `i-find.mp3` | Ice cream कहाँ है? आइसक्रीम को छुओ! |
+| `i-name.mp3` | यह है Ice cream! I for Ice cream! |
+| `i-collect.mp3` | तीन ice creams ढूँढो! Touch three ice creams! |
 
 ## J: Juice
 | File name | Words |
 |---|---|
-| `j-learn.mp3` | J! J is for Juice. Touch the juice! |
-| `j-yay.mp3` | Slurp, slurp! Orange juice! J, Juice! |
-| `j-find.mp3` | Where is the juice? Touch the juice! |
-| `j-name.mp3` | This is juice. J, Juice! |
-| `j-collect.mp3` | Collect three juices! Touch all the juices! |
+| `j-learn.mp3` | J! J for Juice! जूस को छुओ! |
+| `j-yay.mp3` | Slurp slurp! संतरे का जूस! J for Juice! |
+| `j-find.mp3` | Juice कहाँ है? जूस को छुओ! |
+| `j-name.mp3` | यह है Juice! J for Juice! |
+| `j-collect.mp3` | तीन juices ढूँढो! Touch three juices! |
 
 ## K: Kite
 | File name | Words |
 |---|---|
-| `k-learn.mp3` | K! K is for Kite. Touch the kite! |
-| `k-yay.mp3` | Whoosh! Fly high, kite! K, Kite! |
-| `k-find.mp3` | Where is the kite? Touch the kite! |
-| `k-name.mp3` | This is a kite. K, Kite! |
-| `k-collect.mp3` | Collect three kites! Touch all the kites! |
+| `k-learn.mp3` | K! K for Kite! Kite यानी पतंग! पतंग को छुओ! |
+| `k-yay.mp3` | Whoosh! ऊपर उड़ी पतंग! K for Kite! |
+| `k-find.mp3` | Kite कहाँ है? पतंग को छुओ! |
+| `k-name.mp3` | यह है Kite, यानी पतंग! K for Kite! |
+| `k-collect.mp3` | तीन kites ढूँढो! Touch three kites! |
 
 ## L: Lion
 | File name | Words |
 |---|---|
-| `l-learn.mp3` | L! L is for Lion. Touch the lion! |
-| `l-yay.mp3` | Grrr! What a fluffy lion! L, Lion! |
-| `l-find.mp3` | Where is the lion? Touch the lion! |
-| `l-name.mp3` | This is a lion. L, Lion! |
-| `l-collect.mp3` | Collect three lions! Touch all the lions! |
+| `l-learn.mp3` | L! L for Lion! Lion यानी शेर! शेर को छुओ! |
+| `l-yay.mp3` | Grrr! बड़े बालों वाला शेर! L for Lion! |
+| `l-find.mp3` | Lion कहाँ है? शेर को छुओ! |
+| `l-name.mp3` | यह है Lion, यानी शेर! L for Lion! |
+| `l-collect.mp3` | तीन lions ढूँढो! Touch three lions! |
 
 ## M: Mango
 | File name | Words |
 |---|---|
-| `m-learn.mp3` | M! M is for Mango. Touch the mango! |
-| `m-yay.mp3` | Mmm! A sweet, juicy mango! M, Mango! |
-| `m-find.mp3` | Where is the mango? Touch the mango! |
-| `m-name.mp3` | This is a mango. M, Mango! |
-| `m-collect.mp3` | Collect three mangoes! Touch all the mangoes! |
+| `m-learn.mp3` | M! M for Mango! Mango यानी आम! आम को छुओ! |
+| `m-yay.mp3` | Mmm! मीठा मीठा आम! M for Mango! |
+| `m-find.mp3` | Mango कहाँ है? आम को छुओ! |
+| `m-name.mp3` | यह है Mango, यानी आम! M for Mango! |
+| `m-collect.mp3` | तीन mangoes ढूँढो! Touch three mangoes! |
 
 ## N: Nest
 | File name | Words |
 |---|---|
-| `n-learn.mp3` | N! N is for Nest. Touch the nest! |
-| `n-yay.mp3` | Tweet, tweet! A cosy nest! N, Nest! |
-| `n-find.mp3` | Where is the nest? Touch the nest! |
-| `n-name.mp3` | This is a nest. N, Nest! |
-| `n-collect.mp3` | Collect three nests! Touch all the nests! |
+| `n-learn.mp3` | N! N for Nest! Nest यानी घोंसला! घोंसले को छुओ! |
+| `n-yay.mp3` | Tweet tweet! चिड़िया का घोंसला! N for Nest! |
+| `n-find.mp3` | Nest कहाँ है? घोंसले को छुओ! |
+| `n-name.mp3` | यह है Nest, यानी घोंसला! N for Nest! |
+| `n-collect.mp3` | तीन nests ढूँढो! Touch three nests! |
 
 ## O: Orange
 | File name | Words |
 |---|---|
-| `o-learn.mp3` | O! O is for Orange. Touch the orange! |
-| `o-yay.mp3` | Yum! A round, round orange! O, Orange! |
-| `o-find.mp3` | Where is the orange? Touch the orange! |
-| `o-name.mp3` | This is an orange. O, Orange! |
-| `o-collect.mp3` | Collect three oranges! Touch all the oranges! |
+| `o-learn.mp3` | O! O for Orange! Orange यानी संतरा! संतरे को छुओ! |
+| `o-yay.mp3` | Yum! गोल गोल संतरा! O for Orange! |
+| `o-find.mp3` | Orange कहाँ है? संतरे को छुओ! |
+| `o-name.mp3` | यह है Orange, यानी संतरा! O for Orange! |
+| `o-collect.mp3` | तीन oranges ढूँढो! Touch three oranges! |
 
 ## P: Parrot
 | File name | Words |
 |---|---|
-| `p-learn.mp3` | P! P is for Parrot. Touch the parrot! |
-| `p-yay.mp3` | Squawk! Hello, parrot! P, Parrot! |
-| `p-find.mp3` | Where is the parrot? Touch the parrot! |
-| `p-name.mp3` | This is a parrot. P, Parrot! |
-| `p-collect.mp3` | Collect three parrots! Touch all the parrots! |
+| `p-learn.mp3` | P! P for Parrot! Parrot यानी तोता! तोते को छुओ! |
+| `p-yay.mp3` | मिट्ठू मिट्ठू! हरा हरा तोता! P for Parrot! |
+| `p-find.mp3` | Parrot कहाँ है? तोते को छुओ! |
+| `p-name.mp3` | यह है Parrot, यानी तोता! P for Parrot! |
+| `p-collect.mp3` | तीन parrots ढूँढो! Touch three parrots! |
 
 ## Q: Queen
 | File name | Words |
 |---|---|
-| `q-learn.mp3` | Q! Q is for Queen. Touch the queen! |
-| `q-yay.mp3` | Ta-da! The queen has a crown! Q, Queen! |
-| `q-find.mp3` | Where is the queen? Touch the queen! |
-| `q-name.mp3` | This is a queen. Q, Queen! |
-| `q-collect.mp3` | Collect three queens! Touch all the queens! |
+| `q-learn.mp3` | Q! Q for Queen! Queen यानी रानी! रानी को छुओ! |
+| `q-yay.mp3` | Ta-da! रानी का सुंदर ताज! Q for Queen! |
+| `q-find.mp3` | Queen कहाँ है? रानी को छुओ! |
+| `q-name.mp3` | यह है Queen, यानी रानी! Q for Queen! |
+| `q-collect.mp3` | तीन queens ढूँढो! Touch three queens! |
 
 ## R: Rainbow
 | File name | Words |
 |---|---|
-| `r-learn.mp3` | R! R is for Rainbow. Touch the rainbow! |
-| `r-yay.mp3` | Wow! So many colours! R, Rainbow! |
-| `r-find.mp3` | Where is the rainbow? Touch the rainbow! |
-| `r-name.mp3` | This is a rainbow. R, Rainbow! |
-| `r-collect.mp3` | Collect three rainbows! Touch all the rainbows! |
+| `r-learn.mp3` | R! R for Rainbow! Rainbow यानी इंद्रधनुष! इंद्रधनुष को छुओ! |
+| `r-yay.mp3` | Wow! कितने सारे रंग! R for Rainbow! |
+| `r-find.mp3` | Rainbow कहाँ है? इंद्रधनुष को छुओ! |
+| `r-name.mp3` | यह है Rainbow, यानी इंद्रधनुष! R for Rainbow! |
+| `r-collect.mp3` | तीन rainbows ढूँढो! Touch three rainbows! |
 
 ## S: Sun
 | File name | Words |
 |---|---|
-| `s-learn.mp3` | S! S is for Sun. Touch the sun! |
-| `s-yay.mp3` | Good morning, warm yellow sun! S, Sun! |
-| `s-find.mp3` | Where is the sun? Touch the sun! |
-| `s-name.mp3` | This is the sun. S, Sun! |
-| `s-collect.mp3` | Collect three suns! Touch all the suns! |
+| `s-learn.mp3` | S! S for Sun! Sun यानी सूरज! सूरज को छुओ! |
+| `s-yay.mp3` | Good morning! पीला पीला सूरज! S for Sun! |
+| `s-find.mp3` | Sun कहाँ है? सूरज को छुओ! |
+| `s-name.mp3` | यह है Sun, यानी सूरज! S for Sun! |
+| `s-collect.mp3` | तीन suns ढूँढो! Touch three suns! |
 
 ## T: Tree
 | File name | Words |
 |---|---|
-| `t-learn.mp3` | T! T is for Tree. Touch the tree! |
-| `t-yay.mp3` | Swish, swish! A tall green tree! T, Tree! |
-| `t-find.mp3` | Where is the tree? Touch the tree! |
-| `t-name.mp3` | This is a tree. T, Tree! |
-| `t-collect.mp3` | Collect three trees! Touch all the trees! |
+| `t-learn.mp3` | T! T for Tree! Tree यानी पेड़! पेड़ को छुओ! |
+| `t-yay.mp3` | Swish swish! ऊँचा हरा पेड़! T for Tree! |
+| `t-find.mp3` | Tree कहाँ है? पेड़ को छुओ! |
+| `t-name.mp3` | यह है Tree, यानी पेड़! T for Tree! |
+| `t-collect.mp3` | तीन trees ढूँढो! Touch three trees! |
 
 ## U: Umbrella
 | File name | Words |
 |---|---|
-| `u-learn.mp3` | U! U is for Umbrella. Touch the umbrella! |
-| `u-yay.mp3` | Pitter patter! Open the umbrella! U, Umbrella! |
-| `u-find.mp3` | Where is the umbrella? Touch the umbrella! |
-| `u-name.mp3` | This is an umbrella. U, Umbrella! |
-| `u-collect.mp3` | Collect three umbrellas! Touch all the umbrellas! |
+| `u-learn.mp3` | U! U for Umbrella! Umbrella यानी छाता! छाते को छुओ! |
+| `u-yay.mp3` | टिप टिप बारिश! छाता खोलो! U for Umbrella! |
+| `u-find.mp3` | Umbrella कहाँ है? छाते को छुओ! |
+| `u-name.mp3` | यह है Umbrella, यानी छाता! U for Umbrella! |
+| `u-collect.mp3` | तीन umbrellas ढूँढो! Touch three umbrellas! |
 
 ## V: Volcano
 | File name | Words |
 |---|---|
-| `v-learn.mp3` | V! V is for Volcano. Touch the volcano! |
-| `v-yay.mp3` | Rumble, rumble! A big volcano! V, Volcano! |
-| `v-find.mp3` | Where is the volcano? Touch the volcano! |
-| `v-name.mp3` | This is a volcano. V, Volcano! |
-| `v-collect.mp3` | Collect three volcanoes! Touch all the volcanoes! |
+| `v-learn.mp3` | V! V for Volcano! Volcano यानी ज्वालामुखी! ज्वालामुखी को छुओ! |
+| `v-yay.mp3` | Rumble rumble! बड़ा सा ज्वालामुखी! V for Volcano! |
+| `v-find.mp3` | Volcano कहाँ है? ज्वालामुखी को छुओ! |
+| `v-name.mp3` | यह है Volcano, यानी ज्वालामुखी! V for Volcano! |
+| `v-collect.mp3` | तीन volcanoes ढूँढो! Touch three volcanoes! |
 
 ## W: Watermelon
 | File name | Words |
 |---|---|
-| `w-learn.mp3` | W! W is for Watermelon. Touch the watermelon! |
-| `w-yay.mp3` | Munch, munch! Juicy watermelon! W, Watermelon! |
-| `w-find.mp3` | Where is the watermelon? Touch the watermelon! |
-| `w-name.mp3` | This is a watermelon. W, Watermelon! |
-| `w-collect.mp3` | Collect three watermelons! Touch all the watermelons! |
+| `w-learn.mp3` | W! W for Watermelon! Watermelon यानी तरबूज! तरबूज को छुओ! |
+| `w-yay.mp3` | Munch munch! लाल लाल तरबूज! W for Watermelon! |
+| `w-find.mp3` | Watermelon कहाँ है? तरबूज को छुओ! |
+| `w-name.mp3` | यह है Watermelon, यानी तरबूज! W for Watermelon! |
+| `w-collect.mp3` | तीन watermelons ढूँढो! Touch three watermelons! |
 
 ## X: Xylophone
 | File name | Words |
 |---|---|
-| `x-learn.mp3` | X! X is for Xylophone. Touch the xylophone! |
-| `x-yay.mp3` | Ding, dang, dong! Play the xylophone! X, Xylophone! |
-| `x-find.mp3` | Where is the xylophone? Touch the xylophone! |
-| `x-name.mp3` | This is a xylophone. X, Xylophone! |
-| `x-collect.mp3` | Collect three xylophones! Touch all the xylophones! |
+| `x-learn.mp3` | X! X for Xylophone! ज़ाइलोफ़ोन को छुओ! |
+| `x-yay.mp3` | Ding dang dong! संगीत बजाओ! X for Xylophone! |
+| `x-find.mp3` | Xylophone कहाँ है? ज़ाइलोफ़ोन को छुओ! |
+| `x-name.mp3` | यह है Xylophone! X for Xylophone! |
+| `x-collect.mp3` | तीन xylophones ढूँढो! Touch three xylophones! |
 
 ## Y: Yo-yo
 | File name | Words |
 |---|---|
-| `y-learn.mp3` | Y! Y is for Yo-yo. Touch the yo-yo! |
-| `y-yay.mp3` | Up and down! Up and down! Y, Yo-yo! |
-| `y-find.mp3` | Where is the yo-yo? Touch the yo-yo! |
-| `y-name.mp3` | This is a yo-yo. Y, Yo-yo! |
-| `y-collect.mp3` | Collect three yo-yos! Touch all the yo-yos! |
+| `y-learn.mp3` | Y! Y for Yo-yo! यो-यो को छुओ! |
+| `y-yay.mp3` | ऊपर नीचे! ऊपर नीचे! Y for Yo-yo! |
+| `y-find.mp3` | Yo-yo कहाँ है? यो-यो को छुओ! |
+| `y-name.mp3` | यह है Yo-yo! Y for Yo-yo! |
+| `y-collect.mp3` | तीन yo-yos ढूँढो! Touch three yo-yos! |
 
 ## Z: Zebra
 | File name | Words |
 |---|---|
-| `z-learn.mp3` | Z! Z is for Zebra. Touch the zebra! |
-| `z-yay.mp3` | Stripes, stripes, stripes! A zebra! Z, Zebra! |
-| `z-find.mp3` | Where is the zebra? Touch the zebra! |
-| `z-name.mp3` | This is a zebra. Z, Zebra! |
-| `z-collect.mp3` | Collect three zebras! Touch all the zebras! |
+| `z-learn.mp3` | Z! Z for Zebra! ज़ेबरा को छुओ! |
+| `z-yay.mp3` | धारी धारी! धारियों वाला ज़ेबरा! Z for Zebra! |
+| `z-find.mp3` | Zebra कहाँ है? ज़ेबरा को छुओ! |
+| `z-name.mp3` | यह है Zebra! Z for Zebra! |
+| `z-collect.mp3` | तीन zebras ढूँढो! Touch three zebras! |

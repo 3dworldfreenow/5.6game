@@ -2,7 +2,7 @@
 // a wrong picture just says its own name, and the game asks again by itself.
 import * as THREE from 'three';
 import { clamp, heightAt, lerp } from './terrain.js';
-import { LINES, WORDS } from './words.js';
+import { ENGLISH, LINES, WORDS } from './words.js';
 import { sticker } from './stickers.js';
 
 const $ = id => document.getElementById(id), STOP = Symbol('stop'), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -51,8 +51,9 @@ export class Abc {
     } catch (x) { if (x === STOP) throw x; this.files.delete(id); }
     const y = window.speechSynthesis; if (!y) return this.rest(1 + text.length * .07);
     return this.hold(end => {
-      const u = new SpeechSynthesisUtterance(text), all = y.getVoices().filter(v => /^en/i.test(v.lang)), v = this.reader ||= all.find(v => /natural|premium|enhanced/i.test(v.name)) || all.find(v => /Samantha|Google UK English Female|Google US|Karen|Veena|Female/i.test(v.name)) || all.find(v => v.default) || all[0];
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US'; u.pitch = 1.3; u.rate = .82; u.onend = () => end(); this.utter = u; y.speak(u);
+      const every = y.getVoices(), hindi = every.filter(v => /^hi/i.test(v.lang)), mix = hindi.length || !every.length, u = new SpeechSynthesisUtterance(mix ? text : ENGLISH[id]);
+      const all = mix ? hindi : every.filter(v => /^en/i.test(v.lang)), v = all.find(v => /natural|premium|enhanced/i.test(v.name)) || all.find(v => /Samantha|Google UK English Female|Google US|Karen|Lekha|Google हिन्दी|Female/i.test(v.name)) || all.find(v => v.default) || all[0];
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = mix ? 'hi-IN' : 'en-US'; u.pitch = 1.3; u.rate = .82; u.onend = () => end(); this.utter = u; y.speak(u);
       (this.timers ||= []).push({ t: 2.2 + text.length * .085, end }); // some phones never say that they finished
     });
   }
@@ -92,7 +93,7 @@ export class Abc {
     const pip = this.set.cast.pip; this.set.world.sound.egg(); this.burst(t.o.position); t.fly = .001; t.from = t.o.position.clone(); const u = pip.pos.distanceTo(t.home) > 3 ? .3 : 0; if (u) this.hop(pip);
     for (const n of ['pip', 'tuk', 'kee']) this.hop(this.set.cast[n]); pip.call = 1; this.have.add(t.id); this.store.set('abc', [...this.have]);
   }
-  card(w) { const c = $('kidCard'); c.textContent = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = w.letter + w.letter.toLowerCase(); s.textContent = w.word; c.append(b, s); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); }
+  card(w) { const c = $('kidCard'); c.textContent = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = w.letter + w.letter.toLowerCase(); s.textContent = w.word; const h = document.createElement('em'); h.lang = 'hi'; h.textContent = w.hindi; c.append(b, s, h); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); }
   dots(n, of) { $('kidDots').innerHTML = Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }
 
   // ---------- The three games ----------
