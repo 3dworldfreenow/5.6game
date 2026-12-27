@@ -46,7 +46,7 @@ export const LINES = { ...GENERAL };
 for (const w of WORDS) Object.assign(LINES, {
   [w.id + '-learn']: `${w.letter}! ${w.letter} is for ${w.word}. Touch ${the(w)}!`,
   [w.id + '-yay']: `${w.yay} ${w.letter}, ${w.word}!`,
-  [w.id + '-find']: `Where is ${the(w)}? Touch ${the(w)}!`,
-  [w.id + '-name']: `This is ${w.one}. ${w.letter}, ${w.word}!`,
+  [w.id + '-find']: `Where ${w.id === 'g' ? 'are' : 'is'} ${the(w)}? Touch ${the(w)}!`,
+  [w.id + '-name']: `${w.id === 'g' ? 'These are' : 'This is'} ${w.one.replace(/^the (?!sun)/, '')}. ${w.letter}, ${w.word}!`,
   [w.id + '-collect']: `Collect three ${w.many}! Touch all the ${w.many}!`,
 });

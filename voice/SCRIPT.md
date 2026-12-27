@@ -1,6 +1,6 @@
 # ElevenLabs voice script for Pip's ABC
 
-145 short lines, about 5,162 characters in total. Until a file is here, the game speaks that line with the phone's own voice.
+145 short lines, about 5,157 characters in total. Until a file is here, the game speaks that line with the phone's own voice.
 
 **Voice:** warm, happy, young-sounding storyteller. Slow and clear, with a smile, for a 3 year old.
 **Settings to start with:** model Multilingual v2, speed 0.85, stability 45%, similarity 80%, style 35%.
@@ -94,8 +94,8 @@ Never save the key in this repository, because everyone can read it.
 |---|---|
 | `g-learn.mp3` | G! G is for Grapes. Touch the grapes! |
 | `g-yay.mp3` | Yum, yum! Sweet, sweet grapes! G, Grapes! |
-| `g-find.mp3` | Where is the grapes? Touch the grapes! |
-| `g-name.mp3` | This is the grapes. G, Grapes! |
+| `g-find.mp3` | Where are the grapes? Touch the grapes! |
+| `g-name.mp3` | These are grapes. G, Grapes! |
 | `g-collect.mp3` | Collect three grapes! Touch all the grapes! |
 
 ## H: Hat
@@ -122,7 +122,7 @@ Never save the key in this repository, because everyone can read it.
 | `j-learn.mp3` | J! J is for Juice. Touch the juice! |
 | `j-yay.mp3` | Slurp, slurp! Orange juice! J, Juice! |
 | `j-find.mp3` | Where is the juice? Touch the juice! |
-| `j-name.mp3` | This is the juice. J, Juice! |
+| `j-name.mp3` | This is juice. J, Juice! |
 | `j-collect.mp3` | Collect three juices! Touch all the juices! |
 
 ## K: Kite
