@@ -2,18 +2,21 @@
 // a wrong picture just says its own name, and the game asks again by itself.
 import * as THREE from 'three';
 import { clamp, heightAt, lerp } from './terrain.js';
-import { ENGLISH, LINES, WORDS } from './words.js';
+import { readNames } from './names.js';
+import { ENGLISH, FAMILY, LINES, WORDS } from './words.js';
 import { sticker } from './stickers.js';
 
 const $ = id => document.getElementById(id), STOP = Symbol('stop'), pick = a => a[Math.floor(Math.random() * a.length)];
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const CALLS = /^(hello|good\d|try|party|together|done|find|walk|collect|family)$/; // lines in which Pip calls the child by name
 const RING = 12; // the walk goes round the meadow
 
 export class Abc {
   constructor(world, store) {
     Object.assign(this, { world, store, set: world.story, run: 0, things: [], round: 0, clock: 0, waits: [], have: new Set(store.get('abc', [])), pics: {}, clips: {} });
+    this.names = readNames(store); this.kid = this.names.kid; this.family = FAMILY.filter(f => !this.names.hide.includes(f.id));
     this.voices = fetch('voice/list.json').then(r => r.ok ? r.json() : []).catch(() => []).then(l => this.files = new Set(l)); this.files = new Set();
-    this.ready = Promise.all(WORDS.map(async w => { const cv = await sticker(w.id), map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; this.pics[w.id] = { cv, map, url: cv.toDataURL() }; }));
+    this.ready = Promise.all([...WORDS, ...this.family].map(async w => { const cv = await sticker(w.id), map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; this.pics[w.id] = { cv, map, url: cv.toDataURL() }; }));
     const s = document.createElement('canvas'); s.width = s.height = 64; const x = s.getContext('2d'); x.fillStyle = '#fff'; x.translate(32, 32); x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 29; x.lineTo(Math.sin(i * .628) * r, -Math.cos(i * .628) * r); } x.fill(); this.star = new THREE.CanvasTexture(s);
     this.buttons();
   }
@@ -25,7 +28,7 @@ export class Abc {
     this.place(0); const [x, z] = this.local(0, -2.2);
     s.put('pip', [x, z, this.face, { size: .4, v: 3.4 }]); const [a, b] = this.local(-3.4, 1.6), [c, d] = this.local(3.6, 1.8);
     s.put('tuk', [a, b, this.face - 25, { size: .36, v: 3.2 }]); s.put('kee', [c, d, this.face + 25, { size: .56, v: 3.6 }]);
-    this.camAt = null; await Promise.all([this.ready, this.voices]); if (w.mode !== 'abc') return; $('iconWalk').src = this.pics.a.url; $('iconBook').src = this.pics.d.url; this.home(true);
+    this.camAt = null; await Promise.all([this.ready, this.voices]); if (w.mode !== 'abc') return; $('iconWalk').src = this.pics.a.url; $('iconBook').src = this.pics.d.url; $('iconFamily').src = this.pics.mummy.url; $('kidTitle').textContent = this.kid ? this.kid.show + '’s ABC' : 'Pip’s ABC'; this.home(true);
   }
   leave() { this.halt(); this.clear(); this.world.fullscreen?.(false); document.body.classList.remove('abc'); this.set.close(); }
   halt() { this.run++; for (const w of this.waits.splice(0)) w(STOP); this.quiet(); this.want = null; }
@@ -33,7 +36,7 @@ export class Abc {
   home(hello) { this.halt(); this.clear(); this.show('kidHome'); $('kidMute').textContent = this.world.sound.muted ? 'Sound off' : 'Sound on'; $('kidCount').textContent = this.have.size || ''; this.go(async () => { await this.rest(.6); await this.say('hello'); }, !hello); }
   book() {
     this.halt(); this.clear(); this.show('kidBook'); const g = $('kidGrid'); g.textContent = '';
-    for (const w of WORDS) { const b = document.createElement('button'), i = new Image(), t = document.createElement('span'); i.src = this.pics[w.id].url; i.alt = w.word; t.textContent = w.letter; b.append(i, t); if (!this.have.has(w.id)) b.className = 'todo'; b.onclick = () => { this.pop(); b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(4deg)' }, { transform: 'scale(1)' }], 420); this.halt(); this.go(() => this.say(w.id + '-name')); }; g.append(b); }
+    for (const w of [...WORDS, ...this.family]) { const b = document.createElement('button'), i = new Image(), t = document.createElement('span'); i.src = this.pics[w.id].url; i.alt = w.word; t.textContent = w.letter || this.names[w.id]?.show || w.word; if (!w.letter) t.className = 'who'; b.append(i, t); if (!this.have.has(w.id)) b.className = 'todo'; b.onclick = () => { this.pop(); b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(4deg)' }, { transform: 'scale(1)' }], 420); this.halt(); this.go(() => this.say(w.id + '-name')); }; g.append(b); }
     this.go(() => this.say('stickers'));
   }
 
@@ -44,14 +47,19 @@ export class Abc {
 
   // A recorded voice if there is one in the voice folder, or else the phone's own voice.
   async say(id) {
-    this.quiet(); const S = this.world.sound, text = LINES[id], turn = this.turn = {}; if (S.muted) return this.rest(.5 + text.length * .05);
+    const kid = CALLS.test(id) && this.kid; if (!kid) return this.speak(id, LINES[id], ENGLISH[id]);
+    if (!this.files.has(id)) return this.speak(id, `${kid.speak}! ${LINES[id]}`, `${kid.show}! ${ENGLISH[id]}`);
+    await this.speak('kid', kid.speak + '!', kid.show + '!'); return this.speak(id, LINES[id], ENGLISH[id]);
+  }
+  async speak(id, text, english) {
+    this.quiet(); const S = this.world.sound, turn = this.turn = {}; if (S.muted) return this.rest(.5 + text.length * .05);
     if (this.files.has(id) && S.ctx) try {
       const clip = this.clips[id] ||= await fetch(`voice/${id}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => S.ctx.decodeAudioData(b)); if (turn !== this.turn) throw STOP;
       return await this.hold(end => { const n = this.node = S.ctx.createBufferSource(); n.buffer = clip; n.connect(S.out); n.onended = end; n.start(); this.timers.push({ t: clip.duration + .6, end }); });
     } catch (x) { if (x === STOP) throw x; this.files.delete(id); }
     const y = window.speechSynthesis; if (!y) return this.rest(1 + text.length * .07);
     return this.hold(end => {
-      const every = y.getVoices(), hindi = every.filter(v => /^hi/i.test(v.lang)), mix = hindi.length || !every.length, u = new SpeechSynthesisUtterance(mix ? text : ENGLISH[id]);
+      const every = y.getVoices(), hindi = every.filter(v => /^hi/i.test(v.lang)), mix = hindi.length || !every.length, u = new SpeechSynthesisUtterance(mix ? text : english);
       const all = mix ? hindi : every.filter(v => /^en/i.test(v.lang)), v = all.find(v => /natural|premium|enhanced/i.test(v.name)) || all.find(v => /Samantha|Google UK English Female|Google US|Karen|Lekha|Google हिन्दी|Female/i.test(v.name)) || all.find(v => v.default) || all[0];
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = mix ? 'hi-IN' : 'en-US'; u.pitch = 1.3; u.rate = .82; u.onend = () => end(); this.utter = u; y.speak(u);
       (this.timers ||= []).push({ t: 2.2 + text.length * .085, end }); // some phones never say that they finished
@@ -93,19 +101,23 @@ export class Abc {
     const pip = this.set.cast.pip; this.set.world.sound.egg(); this.burst(t.o.position); t.fly = .001; t.from = t.o.position.clone(); const u = pip.pos.distanceTo(t.home) > 3 ? .3 : 0; if (u) this.hop(pip);
     for (const n of ['pip', 'tuk', 'kee']) this.hop(this.set.cast[n]); pip.call = 1; this.have.add(t.id); this.store.set('abc', [...this.have]);
   }
-  card(w) { const c = $('kidCard'); c.textContent = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = w.letter + w.letter.toLowerCase(); s.textContent = w.word; const h = document.createElement('em'); h.lang = 'hi'; h.textContent = w.hindi; c.append(b, s, h); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); }
+  card(w) { const c = $('kidCard'); c.textContent = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = w.letter + w.letter.toLowerCase(); c.classList.toggle('who', !w.letter); s.textContent = w.word; const h = document.createElement('em'); h.lang = 'hi'; h.textContent = w.hindi; c.append(b, s, h); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); }
   dots(n, of) { $('kidDots').innerHTML = Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }
 
   // ---------- The three games ----------
   play(kind) {
     this.halt(); this.clear(); this.show(null);
     this.go(async () => {
-      await this.say({ walk: 'walk', find: 'find', collect: 'collect' }[kind]);
+      await this.say({ walk: 'walk', find: 'find', collect: 'collect', family: 'family' }[kind]);
+      if (kind === 'family') for (;;) {
+        const met = []; for (const f of this.family) { await this.meet(f); met.push(f); if (met.length % 2 === 0) await this.find(pick(met.slice(-2)), this.family); }
+        await this.party('together', this.family);
+      }
       if (kind === 'walk') {
         let i = this.store.get('abcAt', 0) % WORDS.length;
         for (;; i++) {
           if (i === WORDS.length) { await this.party('done'); i = 0; }
-          this.store.set('abcAt', i); await this.learn(WORDS[i]);
+          this.store.set('abcAt', i); await this.learn(WORDS[i]); await this.mine(WORDS[i]);
           if (i % 3 === 2) { this.store.set('abcAt', (i + 1) % WORDS.length); await this.find(pick(WORDS.slice(i - 2, i + 1)), WORDS.slice(i - 2, i + 1)); }
           if (i % 6 === 5) await this.collect(pick(WORDS.slice(i - 5, i + 1)));
           if (i % 9 === 8) await this.party('party');
@@ -117,6 +129,13 @@ export class Abc {
   async learn(w) {
     await this.walk(); this.card(w); this.add(w.id, 0, 3.1, 2.9); await this.rest(.3); await Promise.race([this.say(w.id + '-learn').then(() => null), this.tapped(w.id + '-learn', w.id)]).then(async t => { if (!t && this.want) t = await this.hold(end => { const go = this.want.end; this.want.end = x => { go(x); end(x); }; }); });
     this.quiet(); const t = this.things[0]; await this.catch(t); await this.say(w.id + '-yay'); await this.rest(.4);
+  }
+  async meet(f) { const n = this.names[f.id]; await this.learn(n ? { ...f, word: n.show, hindi: f.hindi } : f); if (n) await this.speak('my-' + f.id, `${f.hindi} का नाम ${n.speak} है!`, `${f.word}'s name is ${n.show}!`); }
+  // The letter that the child's own name starts with gets something extra.
+  async mine(w) {
+    const k = this.kid; if (!k || k.show[0].toUpperCase() !== w.letter) return;
+    this.card({ letter: w.letter, word: k.show, hindi: k.speak }); this.burst(this.point(0, 3, 0), 24, .6); for (const n of ['pip', 'tuk', 'kee']) this.hop(this.set.cast[n]);
+    await this.speak('my-letter', `और ${w.letter} for ${k.speak}! यह आपका अपना letter है!`, `And ${w.letter} is for ${k.show}! This is your letter!`); await this.rest(.6);
   }
   others(w, n, from) { return mix((from || WORDS).filter(o => o !== w)).slice(0, n); }
   async find(w, from) {
@@ -134,8 +153,8 @@ export class Abc {
     await this.say('good' + (1 + Math.floor(Math.random() * 4))); $('kidDots').textContent = ''; await this.rest(.3);
   }
   beside(k) { const c = this.world.camera, half = Math.tan(c.fov * Math.PI / 360) * c.aspect * 9.2; return half * lerp(-.22, .82, k); } // right of the big letter
-  async party(line) {
-    this.clear(); $('kidCard').textContent = ''; this.dance = 7; mix(WORDS).slice(0, 5).forEach((w, i) => this.add(w.id, (i - 2) * (this.world.camera.aspect > 1 ? 1.9 : 1.05), 4 + (i % 2) * .8, 1.3));
+  async party(line, who) {
+    this.clear(); $('kidCard').textContent = ''; this.dance = 7; const wide = this.world.camera.aspect > 1; (who || mix(WORDS).slice(0, 5)).forEach((w, i, all) => { const row = who && !wide ? Math.floor(i / 4) : 0, n = who && !wide ? Math.min(4, all.length - row * 4) : all.length, k = who && !wide ? i % 4 : i; this.add(w.id, (k - (n - 1) / 2) * (wide ? Math.min(1.9, 13 / n) : who ? 1.5 : 1.05), (who && !wide ? 5.6 - row * 1.45 : 4) + (k % 2) * (who && !wide ? .2 : .8), who ? 1.45 : 1.3); });
     await this.say(line); await this.rest(3.5); this.dance = 0;
   }
 
@@ -166,7 +185,7 @@ export class Abc {
   // ---------- Buttons ----------
   buttons() {
     const on = (id, f) => { $(id).onclick = () => { this.pop(); f(); }; };
-    on('kidWalk', () => this.play('walk')); on('kidFind', () => this.play('find')); on('kidCollect', () => this.play('collect')); on('kidStickers', () => this.book()); on('kidBack', () => this.home());
+    on('kidWalk', () => this.play('walk')); on('kidFind', () => this.play('find')); on('kidCollect', () => this.play('collect')); on('kidFamily', () => this.play('family')); on('kidStickers', () => this.book()); on('kidBack', () => this.home());
     on('kidMute', () => { const S = this.world.sound; S.mute(!S.muted); this.store.set('muted', S.muted); this.world.updateHud(); this.home(); });
     $('kidTouch').addEventListener('pointerdown', e => { e.preventDefault(); this.touch(e.clientX, e.clientY); });
     const q = $('kidQuit'); let t; const off = () => { clearTimeout(t); q.classList.remove('down'); }; // grown-ups hold this button for a moment

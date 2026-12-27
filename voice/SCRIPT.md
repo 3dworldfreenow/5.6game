@@ -1,6 +1,6 @@
 # ElevenLabs voice script for Pip's ABC
 
-145 short lines, about 5,166 characters in total. Until a file is here, the game speaks that line with the phone's own voice.
+191 short lines, about 6,265 characters in total. Until a file is here, the game speaks that line with the phone's own voice.
 
 **Voice:** warm, happy, young-sounding storyteller. Slow and clear, with a smile, for a 3 year old. The lines mix Hindi and English, so choose a voice that speaks Hindi well (an Indian voice is best).
 **Settings to start with:** model Multilingual v2, speed 0.85, stability 45%, similarity 80%, style 35%.
@@ -19,11 +19,13 @@ Never save the key in this repository, because everyone can read it.
 ## General lines
 | File name | Words |
 |---|---|
-| `hello.mp3` | Hello! मैं हूँ Pip, छोटा सा dinosaur! मेरे साथ खेलोगे? |
+| `hello.mp3` | Hello! मैं हूँ Pip, छोटा सा dinosaur! चलो, साथ खेलें! |
 | `walk.mp3` | चलो, घूमने चलें, और A B C सीखें! |
 | `find.mp3` | चलो खेलें, Find it! देखो, और छुओ! |
 | `collect.mp3` | चलो, सब चीज़ें इकट्ठी करें! |
 | `stickers.mp3` | ये हैं आपके stickers! किसी एक को छुओ! |
+| `family.mp3` | चलो, अपने परिवार से मिलें! |
+| `together.mp3` | पूरा परिवार एक साथ! चलो, सब मिलकर नाचें! |
 | `one.mp3` | One! एक! |
 | `two.mp3` | Two! दो! |
 | `three.mp3` | Three! तीन! |
@@ -268,3 +270,91 @@ Never save the key in this repository, because everyone can read it.
 | `z-find.mp3` | Zebra कहाँ है? ज़ेबरा को छुओ! |
 | `z-name.mp3` | यह है Zebra! Z for Zebra! |
 | `z-collect.mp3` | तीन zebras ढूँढो! Touch three zebras! |
+
+## Papa
+| File name | Words |
+|---|---|
+| `papa-learn.mp3` | ये हैं पापा! पापा को छुओ! |
+| `papa-yay.mp3` | पापा आ गए! High five, पापा! |
+| `papa-find.mp3` | पापा कहाँ हैं? पापा को छुओ! |
+| `papa-name.mp3` | ये हैं पापा! |
+
+## Mummy
+| File name | Words |
+|---|---|
+| `mummy-learn.mp3` | ये हैं मम्मी! मम्मी को छुओ! |
+| `mummy-yay.mp3` | मम्मी की प्यारी सी झप्पी! |
+| `mummy-find.mp3` | मम्मी कहाँ हैं? मम्मी को छुओ! |
+| `mummy-name.mp3` | ये हैं मम्मी! |
+
+## Dada ji
+| File name | Words |
+|---|---|
+| `dada-learn.mp3` | ये हैं दादा जी! दादा जी को छुओ! |
+| `dada-yay.mp3` | दादा जी के साथ घूमने चलो! |
+| `dada-find.mp3` | दादा जी कहाँ हैं? दादा जी को छुओ! |
+| `dada-name.mp3` | ये हैं दादा जी! |
+
+## Dadi
+| File name | Words |
+|---|---|
+| `dadi-learn.mp3` | ये हैं दादी! दादी को छुओ! |
+| `dadi-yay.mp3` | दादी की कहानी, सबसे प्यारी! |
+| `dadi-find.mp3` | दादी कहाँ हैं? दादी को छुओ! |
+| `dadi-name.mp3` | ये हैं दादी! |
+
+## Nana ji
+| File name | Words |
+|---|---|
+| `nana-learn.mp3` | ये हैं नाना जी! नाना जी को छुओ! |
+| `nana-yay.mp3` | नाना जी हँसे, हा हा हा! |
+| `nana-find.mp3` | नाना जी कहाँ हैं? नाना जी को छुओ! |
+| `nana-name.mp3` | ये हैं नाना जी! |
+
+## Nani
+| File name | Words |
+|---|---|
+| `nani-learn.mp3` | ये हैं नानी! नानी को छुओ! |
+| `nani-yay.mp3` | नानी ने दिया मीठा सा लड्डू! |
+| `nani-find.mp3` | नानी कहाँ हैं? नानी को छुओ! |
+| `nani-name.mp3` | ये हैं नानी! |
+
+## Bua
+| File name | Words |
+|---|---|
+| `bua-learn.mp3` | ये हैं बुआ! बुआ को छुओ! |
+| `bua-yay.mp3` | बुआ के साथ नाचो, छम छम छम! |
+| `bua-find.mp3` | बुआ कहाँ हैं? बुआ को छुओ! |
+| `bua-name.mp3` | ये हैं बुआ! |
+
+## Fufa ji
+| File name | Words |
+|---|---|
+| `fufa-learn.mp3` | ये हैं फूफा जी! फूफा जी को छुओ! |
+| `fufa-yay.mp3` | फूफा जी आए, balloon लाए! |
+| `fufa-find.mp3` | फूफा जी कहाँ हैं? फूफा जी को छुओ! |
+| `fufa-name.mp3` | ये हैं फूफा जी! |
+
+## Mama
+| File name | Words |
+|---|---|
+| `mama-learn.mp3` | ये हैं मामा! मामा को छुओ! |
+| `mama-yay.mp3` | मामा के साथ खेलो, boing boing! |
+| `mama-find.mp3` | मामा कहाँ हैं? मामा को छुओ! |
+| `mama-name.mp3` | ये हैं मामा! |
+
+## Mami
+| File name | Words |
+|---|---|
+| `mami-learn.mp3` | ये हैं मामी! मामी को छुओ! |
+| `mami-yay.mp3` | मामी ने बनाया yummy हलवा! |
+| `mami-find.mp3` | मामी कहाँ हैं? मामी को छुओ! |
+| `mami-name.mp3` | ये हैं मामी! |
+
+## Mausi
+| File name | Words |
+|---|---|
+| `mausi-learn.mp3` | ये हैं मौसी! मौसी को छुओ! |
+| `mausi-yay.mp3` | मौसी के साथ गाओ, la la la! |
+| `mausi-find.mp3` | मौसी कहाँ हैं? मौसी को छुओ! |
+| `mausi-name.mp3` | ये हैं मौसी! |

@@ -10,6 +10,7 @@ import { MAN, MAN_NEED, People, Person } from './people.js';
 import { NEEDS } from './life.js';
 import { Story } from './story.js';
 import { Abc } from './abc.js';
+import { readNames } from './names.js';
 import { Journal } from './journal.js';
 
 const $ = id => document.getElementById(id);
@@ -147,6 +148,8 @@ class World {
     let made = 0;
     $('hud').addEventListener('pointerup', e => { const b = e.target.closest('button'); if (e.pointerType === 'touch' && !e.isPrimary && b) { b.click(); made = performance.now(); } });
     $('hud').addEventListener('click', e => { if (e.isTrusted && performance.now() - made < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    addEventListener('hashchange', () => location.hash.includes('kid=') && location.reload());
+    const kid = readNames(store).kid; if (kid) $('abc').textContent = kid.show + '’s ABC';
     $('abc').onclick = () => { if (touch) this.fullscreen(true); this.playAbc(); };
     $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
     $('camera').onclick = () => { this.showViews($('views').hidden); $('camera').blur(); };
