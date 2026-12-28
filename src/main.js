@@ -98,7 +98,7 @@ class World {
   bind() {
     const gameKeys = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     addEventListener('keydown', e => {
-      if (this.mode === 'story') return this.story.key(e); if (this.mode === 'abc') return this.abc.key(e);
+      if (this.mode === 'story') return this.story.key(e); if (this.mode === 'abc') return this.abc.key(e); if (this.mode === 'lab') return this.lab.key(e);
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
       if (this.mode !== 'play' || this.journal.open) return;
@@ -151,6 +151,7 @@ class World {
     addEventListener('hashchange', () => location.hash.includes('kid=') && location.reload());
     const kid = readNames(store).kid; if (kid) $('abc').textContent = kid.show + '’s ABC';
     $('abc').onclick = () => { if (touch) this.fullscreen(true); this.playAbc(); };
+    $('atoms').onclick = () => { if (touch) this.fullscreen(true); this.openLab(); };
     $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
     $('camera').onclick = () => { this.showViews($('views').hidden); $('camera').blur(); };
     for (const b of document.querySelectorAll('#views button')) b.onclick = () => { this.setView(b.dataset.view, true); this.showViews(false); b.blur(); };
@@ -241,6 +242,11 @@ class World {
 
   playAbc() { this.sound.wake(); try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* no voice */ } // iPhones allow a voice only after a touch
     this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.abc ||= new Abc(this, store)).start(); }
+  async openLab() { // the lab is loaded only when somebody wants it
+    this.sound.wake(); const b = $('atoms'); if (b.disabled) return; b.disabled = true; b.textContent = 'Opening…';
+    try { const [{ Lab }] = await Promise.all([import('./lab.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]); if (this.mode !== 'menu') return; this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.lab ||= new Lab(this, store)).start(); }
+    catch (e) { console.error(e); this.toast('The Atom Lab could not open. Check the internet and try again.', 5); } finally { b.disabled = false; b.textContent = 'Atom Lab'; }
+  }
   tellStory() { this.sound.wake(); this.watch = null; this.keys.clear(); this.journal.close?.(); (this.story ||= new Story(this, store)).start(); }
 
   roar() {
@@ -417,7 +423,7 @@ class World {
 
   // ---------- Frame ----------
   step(dt) {
-    this.clock += dt; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt);
+    this.clock += dt; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt); if (this.mode === 'lab') return this.lab.step(dt);
     const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
     if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
     if (playing && !this.watch) { this.movePlayer(dt); this.playerNeeds(dt); }
