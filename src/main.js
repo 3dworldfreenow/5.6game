@@ -101,6 +101,7 @@ class World {
     addEventListener('keydown', e => {
       if (this.mode === 'story') return this.story.key(e); if (this.mode === 'abc') return this.abc.key(e); if (this.mode === 'lab') return this.lab.key(e);
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (this.mode === 'play' && !this.journal.open && this.powers?.key(e)) return; if (this.mode === 'play' && !this.journal.open && !this.powers && e.code === 'KeyQ') return void this.openPowers();
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
       if (this.mode !== 'play' || this.journal.open) return;
       if (gameKeys.includes(e.code)) e.preventDefault();
@@ -152,6 +153,7 @@ class World {
     addEventListener('hashchange', () => location.hash.includes('kid=') && location.reload());
     const kid = readNames(store).kid; if (kid) $('abc').textContent = kid.show + '’s ABC';
     $('abc').onclick = () => { if (touch) this.fullscreen(true); this.playAbc(); };
+    $('powerOpen').onclick = () => this.openPowers();
     $('atoms').onclick = () => { if (touch) this.fullscreen(true); this.openPark(); };
     $('labOpen').onclick = () => { if (touch) this.fullscreen(true); this.openLab(); };
     $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
@@ -195,7 +197,7 @@ class World {
 
   // One tap jumps, two quick taps attack at that spot.
   tap(x, y, finger) {
-    if (!this.playing || this.watch) return;
+    if (!this.playing || this.watch || this.powers?.busy) return; if (!$('powers').hidden) return this.powers.menu(false);
     if (this.park?.tap(x, y)) { clearTimeout(this.jumpSoon); this.lastTap = null; return; }
     const now = performance.now(), l = this.lastTap;
     if (l && now - l.t < 330 && Math.hypot(l.x - x, l.y - y) < 70) { clearTimeout(this.jumpSoon); this.lastTap = null; this.attack(x, y); return; }
@@ -204,7 +206,7 @@ class World {
   }
 
   attack(x, y) {
-    const me = this.me; if (!this.playing || this.watch) return; if (this.park?.was) return void this.park.shoot(x, y); // in the park the gun is for atoms
+    const me = this.me; if (!this.playing || this.watch || this.powers?.busy) return; if (this.park?.was) return void this.park.shoot(x, y); // in the park the gun is for atoms
     if (me.person) return this.fire(x, y);
     const t = this.inReach(); if (t) this.strike(t); else this.roar();
   }
@@ -246,13 +248,19 @@ class World {
   playAbc() { this.sound.wake(); try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* no voice */ } // iPhones allow a voice only after a touch
     this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.abc ||= new Abc(this, store)).start(); }
   loadPark() { // the park is built only when somebody comes near it or asks for it
-    return this.parkSoon ||= Promise.all([import('./park.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]).then(([m]) => { this.park = new m.Park(this); }).catch(e => { this.parkSoon = null; throw e; });
+    return this.parkSoon ||= Promise.all([import('./park.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]).then(([m]) => { this.park = new m.Park(this); if (this.powers) this.park.bend(this.powers.pull); }).catch(e => { this.parkSoon = null; throw e; });
   }
   async openPark(name) {
     this.sound.wake(); const b = $('atoms'); if (b.disabled) return; b.disabled = true; b.textContent = 'Opening…'; await new Promise(r => setTimeout(r, 30));
     try { await this.loadPark(); if (this.mode !== 'menu') return; if (!this.me.person) { this.choose('man'); } this.sky.time = .735; this.park.enter(this.park.all.find(e => e.name === name)); this.play(); }
     catch (e) { console.error(e); this.toast('The Atom Park could not open. Check the internet and try again.', 5); } finally { b.disabled = false; b.textContent = 'Atom Park'; }
   }
+  async openPowers() { // loaded only when somebody wants them
+    const b = $('powerOpen'); b.blur(); if (this.powers) return this.powers.menu(); if (b.disabled) return; b.disabled = true;
+    try { const [m] = await Promise.all([import('./powers.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]); this.powers = new m.Powers(this); this.park?.bend(this.powers.pull); this.powers.menu(true); }
+    catch (e) { console.error(e); this.toast('The powers could not open. Check the internet and try again.', 5); } finally { b.disabled = false; }
+  }
+  draw() { const s = this.powers?.inner; this.renderer.render(s ? s.scene : this.scene, s ? s.cam : this.camera); }
   walkTo(name) { this.lab.leave(); if (this.mode === 'play') this.pause(); this.openPark(name); }
   async openLab(show) { // the lab is loaded only when somebody wants it
     this.sound.wake(); const b = $('labOpen'); if (b.disabled) return; b.disabled = true;
@@ -438,30 +446,32 @@ class World {
     this.clock += dt; if (this.park && !/play|menu/.test(this.mode)) this.park.root.visible = false; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt); if (this.mode === 'lab') return this.lab.step(dt);
     const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
     if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
-    if (playing && !this.watch) { this.movePlayer(dt); this.playerNeeds(dt); }
+    const P = this.powers, still = !!P?.still, run = still ? 0 : dt;
+    if (playing && !this.watch && !P?.busy) { this.movePlayer(dt); this.playerNeeds(dt); }
+    else if (P?.busy) { me.speed = 0; me.turn = 0; this.place(me, 1); }
     else { me.speed = 0; me.turn = 0; if (me.air && !me.spec.flies) me.air = false; me.flap = .3; this.place(me, 1); }
     me.animate(dt);
     // World time can run faster than the player's.
-    const total = dt * this.pace, n = Math.ceil(total / .08);
+    const total = run * this.pace, n = Math.ceil(total / .08);
     for (let i = 0; i < n; i++) L.step(total / n, this.sky.day);
     this.frame = (this.frame || 0) + 1;
     L.animals.forEach((d, i) => {
-      const far = Math.hypot(d.pos.x - cam.x, d.pos.z - cam.z); d.mesh.visible = far < 620;
-      if (far < 280) d.animate(Math.min(total, .12)); else if (d.mesh.visible && (i + this.frame) % 4 === 0) d.animate(Math.min(total * 4, .15));
+      const far = Math.hypot(d.pos.x - cam.x, d.pos.z - cam.z); d.mesh.visible = far < 620 && !d.broken;
+      if (far < 280) d.animate(Math.min(total, .12)); else if (d.mesh.visible && !still && (i + this.frame) % 4 === 0) d.animate(Math.min(total * 4, .15));
       if (playing && d.key === 'rex' && this.pace === 1 && d.size > .6 && d.speed > 1) { const b = Math.floor(d.phase / Math.PI), v = this.hear(d, 60); if (b !== d.beat && v) { this.sound.step(v * .5); this.shake = Math.max(this.shake || 0, v * .16); } d.beat = b; } // you feel it before you see it
     });
     for (const b of L.bodies) if (!b.remains) L.lay(b);
-    this.people.frame(dt, this.clock, this.sky.day);
-    L.smallLife(dt, here, this.sky.day);
+    this.people.frame(run, still ? this.stopAt ??= this.clock : (this.stopAt = undefined, this.clock), this.sky.day);
+    L.smallLife(run, here, this.sky.day);
     if ((this.patchWait = (this.patchWait || 0) - dt) < 0) { L.drawPatches(here, .15 * this.pace); this.patchWait = .15; }
     this.sky.rain = L.rain; this.sound.rain(playing ? L.rain : 0);
     if (L.rain > .7 && Math.random() < dt / 13) { this.sky.flash = 1; setTimeout(() => this.playing && this.sound.thunder(), 500 + Math.random() * 1800); }
     if (this.watch?.dead && (this.lostAt += dt) > 6) { const k = this.watch.key; this.watch = null; this.watchNext(this.life.count(k) ? k : undefined); }
     if ((this.hudWait = (this.hudWait || 0) - dt) < 0) { this.hudWait = .2; if (playing) this.liveHud(); }
     if ((this.bookWait = (this.bookWait || 0) - dt) < 0) { this.bookWait = .5; this.journal.draw(); }
-    this.moveCamera(dt);
+    if (P) P.step(dt); this.moveCamera(dt); if (P) P.camera(dt);
     if (this.park) this.park.step(dt); else if (playing && !this.parkSoon && Math.hypot(here.x - PARK.x, here.z - PARK.z) < 190) this.loadPark().catch(() => {});
-    this.sky.update(dt, this.camera, this.focus.pos, this.park?.was ? 0 : this.pace); // the evening stays while you are in the park
+    this.sky.update(run, this.camera, this.focus.pos, this.park?.was || P?.busy ? 0 : this.pace); // the evening stays while you are in the park
     this.plants.update(this.camera.position.x, this.camera.position.z);
     if (L.rain < .3) this.sound.ambience(dt, this.sky.day);
     if ((this.mapWait -= dt) < 0) { this.mapWait = .1; if (playing) this.drawMinimap(); }
@@ -539,7 +549,7 @@ class World {
     this.renderer.setAnimationLoop(now => {
       const real = (now - last) / 1000; last = now;
       this.step(clamp(real, .001, .05));
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
       // Draw fewer pixels on slow machines.
       if (real < .5 && ++frames > 40) { slow = lerp(slow || real, real, .04); if (slow > .03 && (this.lowRes || 1) > .55) { this.lowRes = (this.lowRes || 1) * .85; slow = 0; frames = 0; this.resize(); } }
     });

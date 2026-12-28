@@ -32,6 +32,18 @@ export class Sound {
   }
   thunder() { if (this.ctx) { this.hiss(180, .5, 2.6); this.tone(60, 28, 1.8, 'sine', .2, .1); } }
   bang(vol = 1) { if (this.ctx && vol > .02) { this.hiss(5200, .5 * vol, .22); this.hiss(500, .5 * vol, .5); this.tone(150, 40, .18, 'square', .16 * vol); } }
+  // For the Atom Powers
+  whoosh(s = 2) { if (this.ctx) { this.hiss(900, .3, s); this.tone(90, 260, s, 'sine', .07); } }
+  rise(s = 2) { if (this.ctx) for (const f of [110, 165, 220]) this.tone(f, f * 3, s, 'sine', .06); }
+  fall(s = 2) { if (this.ctx) for (const f of [660, 440]) this.tone(f, f / 8, s, 'sine', .08); }
+  boom() { if (this.ctx) { this.hiss(900, .9, .5); this.hiss(160, 1, 3.5); this.tone(75, 22, 3, 'sine', .5); this.tone(38, 20, 4, 'triangle', .35); } }
+  zap() { if (this.ctx) { this.tone(1800, 120, .35, 'sawtooth', .07); this.hiss(6000, .18, .25); } }
+  chime() { if (this.ctx) [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, f, 1.6, 'sine', .07, i * .07)); }
+  drone(s = 10) { // a deep film chord; it stops when the scene ends
+    if (!this.ctx) return; this.calm(.3); const t = this.ctx.currentTime, g = this.pad = this.ctx.createGain(), F = this.ctx.createBiquadFilter(); F.type = 'lowpass'; F.frequency.setValueAtTime(180, t); F.frequency.linearRampToValueAtTime(900, t + s); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.16, t + 2); g.gain.setValueAtTime(.16, t + s); g.gain.linearRampToValueAtTime(.0001, t + s + 3); F.connect(g).connect(this.out);
+    for (const f of [55, 55.4, 82.4, 110, 164.8]) { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(F); o.start(t); o.stop(t + s + 3); }
+  }
+  calm(s = 1.2) { const g = this.pad; if (!g) return; this.pad = null; const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(.0001, t, s / 4); setTimeout(() => g.disconnect(), s * 2000); }
   gulp(vol = 1) { if (this.ctx && vol > .02) { this.hiss(900, .07 * vol, .18); this.tone(320, 170, .14, 'sine', .07 * vol); } }
   munch(vol = 1) { if (this.ctx && vol > .02) this.hiss(2400, .09 * vol, .13); }
   rain(level) {

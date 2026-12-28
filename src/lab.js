@@ -123,7 +123,7 @@ export function atomModel(a, cloud) {
   parts.tick = t => { core.rotation.set(t * .3, t * .5, 0); for (const f of tick) f(t); }; return parts;
 }
 // Only the middle, big enough to see each proton and neutron.
-function nucleusModel(a) {
+export function nucleusModel(a) {
   const L = looks(), N = a.mass, r = 1.45 / Math.max(1.6, Math.cbrt(N / .62)), pts = pack(N, r), g = new THREE.Group(), q = new THREE.Object3D(), balls = new THREE.InstancedMesh(N > 90 ? L.simple : L.round, L.ball, N), order = pts.map((_, i) => i), seed = pts.map(() => Math.random() * 9); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const kind = []; order.forEach((i, k) => { kind[i] = k < a.z ? 'proton' : 'neutron'; balls.setColorAt(i, new THREE.Color(k < a.z ? '#ff5a4d' : '#7f96b8')); }); g.add(balls); const signs = N <= 60 ? kind.map(k => { const o = new THREE.Sprite(letter(k === 'proton' ? '+' : '0')); g.add(o); return o; }) : [], eye = V(), d = V();
   return { g, size: 1.8, balls, kind, tick(t, dt, camera) { eye.copy(camera.position); g.worldToLocal(eye); pts.forEach((p, i) => { q.position.copy(p).multiplyScalar(1 + Math.sin(t * 5 + seed[i]) * .025); q.scale.setScalar(r); q.updateMatrix(); balls.setMatrixAt(i, q.matrix); if (signs[i]) { d.subVectors(eye, q.position).normalize(); signs[i].position.copy(q.position).addScaledVector(d, r * 1.03); signs[i].scale.setScalar(r * 1.3); } }); balls.instanceMatrix.needsUpdate = true; balls.boundingSphere = null; } };
