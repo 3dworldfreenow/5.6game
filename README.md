@@ -52,7 +52,7 @@ Then open <http://localhost:8000>.
 - `src/life.js`: the ecosystem. Lifespans, limits and strength are in `NEEDS`, starting numbers in `START`
 - `src/people.js`: the explorer, the camp crew and their guns
 - `src/abc.js`: Pip's ABC, a touch game for small children; `src/words.js` its words, `src/toys.js` its 3D toys, signs and basket
-- `src/lab.js`: the Atom Lab, with all 118 atoms and the things they make; `src/atoms.js` its science data, written and checked by `tools/atoms.py`
+- `src/park.js`: the Atom Park, where all atoms and the things they make stand on the island and grow as you come near, and where the gun knocks out electrons, protons and neutrons (ions, new elements, decay, fission); `src/lab.js` their models, and the lab to mix atoms; `src/atoms.js` its science data, written and checked by `tools/atoms.py`
 - `src/names.js`: the child's name in the ABC game, typed at the start or given by a personal link; it stays on that phone
 - `voice/`: put recorded voice files here, see `voice/SCRIPT.md`; without them the browser's own voice speaks
 - `src/script.js`: the film, shot by shot: cast, camera, words and music

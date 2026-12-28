@@ -125,12 +125,12 @@ export class People {
   shoot(who, dir, prey, sure = 1) {
     const w = this.world, L = this.life; who.reload = who === w.me ? .55 : 1.9; who.aim = .9; who.flashT = .07; who.gunPitch = -Math.asin(clamp(dir.y, -1, 1));
     who.mesh.updateMatrixWorld(true); const from = who.muzzle.getWorldPosition(new THREE.Vector3()), end = from.clone(), reach = prey ? prey.dist : 130; let tree = false;
-    for (let d = 0; d < reach; d += 1.2) { // trunks and hills stop a bullet
+    for (let d = 0; d < reach && !prey?.show; d += 1.2) { // trunks and hills stop a bullet
       end.copy(from).addScaledVector(dir, d); if (end.y < heightAt(end.x, end.z)) { tree = true; break; }
       if (d > 2 && end.y < heightAt(end.x, end.z) + 9) w.plants.near(end.x, end.z, 3, s => { if (Math.hypot(s.x - end.x, s.z - end.z) < s.r * .8) tree = true; }); if (tree) break;
     }
     const near = clamp(1 - from.distanceTo(w.focus.pos) / 260, 0, 1); if (w.playing && w.pace <= 4) w.sound.bang(near);
-    if (!tree && prey) {
+    if (prey?.show) end.copy(from).addScaledVector(dir, prey.dist); else if (!tree && prey) {
       end.copy(from).addScaledVector(dir, prey.dist); const t = prey.d;
       if (rand() < sure) {
         if (t.person) t.hp -= .2; else t.hp -= (who === w.me ? .5 : .3) / ((t.need?.tough || 2) * Math.max(.35, t.size)); t.hurt = 6;

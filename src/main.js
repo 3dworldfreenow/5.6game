@@ -23,6 +23,7 @@ const store = {
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 // Camera angles. far: distance factor. turn: angle away from straight behind. still: the camera does not swing round by itself.
+const PARK = { x: 255, z: -75 }; // see park.js
 const VIEWS = {
   behind: { name: 'Behind', far: 1, pitch: .22, low: -.3, high: 1.25 },
   close: { name: 'Close', far: .55, pitch: .14, low: -.3, high: 1.25 },
@@ -151,7 +152,8 @@ class World {
     addEventListener('hashchange', () => location.hash.includes('kid=') && location.reload());
     const kid = readNames(store).kid; if (kid) $('abc').textContent = kid.show + '’s ABC';
     $('abc').onclick = () => { if (touch) this.fullscreen(true); this.playAbc(); };
-    $('atoms').onclick = () => { if (touch) this.fullscreen(true); this.openLab(); };
+    $('atoms').onclick = () => { if (touch) this.fullscreen(true); this.openPark(); };
+    $('labOpen').onclick = () => { if (touch) this.fullscreen(true); this.openLab(); };
     $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
     $('camera').onclick = () => { this.showViews($('views').hidden); $('camera').blur(); };
     for (const b of document.querySelectorAll('#views button')) b.onclick = () => { this.setView(b.dataset.view, true); this.showViews(false); b.blur(); };
@@ -194,6 +196,7 @@ class World {
   // One tap jumps, two quick taps attack at that spot.
   tap(x, y, finger) {
     if (!this.playing || this.watch) return;
+    if (this.park?.tap(x, y)) { clearTimeout(this.jumpSoon); this.lastTap = null; return; }
     const now = performance.now(), l = this.lastTap;
     if (l && now - l.t < 330 && Math.hypot(l.x - x, l.y - y) < 70) { clearTimeout(this.jumpSoon); this.lastTap = null; this.attack(x, y); return; }
     this.lastTap = { x, y, t: now }; if (!finger) return;
@@ -201,7 +204,7 @@ class World {
   }
 
   attack(x, y) {
-    const me = this.me; if (!this.playing || this.watch) return;
+    const me = this.me; if (!this.playing || this.watch) return; if (this.park?.was) return void this.park.shoot(x, y); // in the park the gun is for atoms
     if (me.person) return this.fire(x, y);
     const t = this.inReach(); if (t) this.strike(t); else this.roar();
   }
@@ -242,10 +245,19 @@ class World {
 
   playAbc() { this.sound.wake(); try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* no voice */ } // iPhones allow a voice only after a touch
     this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.abc ||= new Abc(this, store)).start(); }
-  async openLab() { // the lab is loaded only when somebody wants it
-    this.sound.wake(); const b = $('atoms'); if (b.disabled) return; b.disabled = true; b.textContent = 'Opening…';
-    try { const [{ Lab }] = await Promise.all([import('./lab.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]); if (this.mode !== 'menu') return; this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.lab ||= new Lab(this, store)).start(); }
-    catch (e) { console.error(e); this.toast('The Atom Lab could not open. Check the internet and try again.', 5); } finally { b.disabled = false; b.textContent = 'Atom Lab'; }
+  loadPark() { // the park is built only when somebody comes near it or asks for it
+    return this.parkSoon ||= Promise.all([import('./park.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]).then(([m]) => { this.park = new m.Park(this); }).catch(e => { this.parkSoon = null; throw e; });
+  }
+  async openPark(name) {
+    this.sound.wake(); const b = $('atoms'); if (b.disabled) return; b.disabled = true; b.textContent = 'Opening…'; await new Promise(r => setTimeout(r, 30));
+    try { await this.loadPark(); if (this.mode !== 'menu') return; if (!this.me.person) { this.choose('man'); } this.sky.time = .735; this.park.enter(this.park.all.find(e => e.name === name)); this.play(); }
+    catch (e) { console.error(e); this.toast('The Atom Park could not open. Check the internet and try again.', 5); } finally { b.disabled = false; b.textContent = 'Atom Park'; }
+  }
+  walkTo(name) { this.lab.leave(); if (this.mode === 'play') this.pause(); this.openPark(name); }
+  async openLab(show) { // the lab is loaded only when somebody wants it
+    this.sound.wake(); const b = $('labOpen'); if (b.disabled) return; b.disabled = true;
+    try { const [{ Lab }] = await Promise.all([import('./lab.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]); if (this.mode !== 'menu' && this.mode !== 'play') return; this.watch = null; this.keys.clear(); this.journal.close?.(); this.story ||= new Story(this, store); (this.lab ||= new Lab(this, store)).start(show); }
+    catch (e) { console.error(e); this.toast('The Atom Lab could not open. Check the internet and try again.', 5); } finally { b.disabled = false; }
   }
   tellStory() { this.sound.wake(); this.watch = null; this.keys.clear(); this.journal.close?.(); (this.story ||= new Story(this, store)).start(); }
 
@@ -423,7 +435,7 @@ class World {
 
   // ---------- Frame ----------
   step(dt) {
-    this.clock += dt; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt); if (this.mode === 'lab') return this.lab.step(dt);
+    this.clock += dt; if (this.park && !/play|menu/.test(this.mode)) this.park.root.visible = false; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt); if (this.mode === 'lab') return this.lab.step(dt);
     const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
     if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
     if (playing && !this.watch) { this.movePlayer(dt); this.playerNeeds(dt); }
@@ -448,7 +460,8 @@ class World {
     if ((this.hudWait = (this.hudWait || 0) - dt) < 0) { this.hudWait = .2; if (playing) this.liveHud(); }
     if ((this.bookWait = (this.bookWait || 0) - dt) < 0) { this.bookWait = .5; this.journal.draw(); }
     this.moveCamera(dt);
-    this.sky.update(dt, this.camera, this.focus.pos, this.pace);
+    if (this.park) this.park.step(dt); else if (playing && !this.parkSoon && Math.hypot(here.x - PARK.x, here.z - PARK.z) < 190) this.loadPark().catch(() => {});
+    this.sky.update(dt, this.camera, this.focus.pos, this.park?.was ? 0 : this.pace); // the evening stays while you are in the park
     this.plants.update(this.camera.position.x, this.camera.position.z);
     if (L.rain < .3) this.sound.ambience(dt, this.sky.day);
     if ((this.mapWait -= dt) < 0) { this.mapWait = .1; if (playing) this.drawMinimap(); }

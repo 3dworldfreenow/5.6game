@@ -301,7 +301,7 @@ export class Life {
 
   // ---------- What an animal decides to do ----------
   live(d, dt) {
-    const s = d.spec, n = d.need, me = this.world.playing ? this.world.me : null;
+    const s = d.spec, n = d.need, me = this.world.playing && !this.world.park?.was ? this.world.me : null; // nobody is hunted in the Atom Park
     d.age += dt / d.lifespan; d.wait -= dt; d.cool -= dt; d.alarm = Math.max(0, d.alarm - dt); d.timer -= dt; d.strike = (d.strike || 0) - dt; d.hurt = Math.max(0, (d.hurt || 0) - dt);
     if (d.age < .21) d.setSize(this.sizeOf(d));
     const calm = d.state === 'sleep' ? .35 : 1, effort = d.speed > s.walk * 1.3 ? 1.7 : 1;

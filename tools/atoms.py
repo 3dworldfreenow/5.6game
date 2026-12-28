@@ -151,7 +151,8 @@ for z in range(1, 119):
     if state in ('Gas', 'Liquid') and e.boiling_point: assert (e.boiling_point < 298) == (state == 'Gas'), e.name
     if state == 'Solid' and e.melting_point: assert e.melting_point > 298, e.name
     E.append([e.symbol, 'Aluminium' if z == 13 else 'Caesium' if z == 55 else e.name, KIND[e.series], col, row, f'[{A}]' if z in MASS else float(f'{e.atomic_weight:.5g}'), A, ' '.join(f'{n}{l}{k}' for (n, l), k in [(q, conf[q]) for q in conf]),
-              e.jmol_color or '#d8d8e8', round(e.covalent_radius_pyykko / 100, 2), round((e.vdw_radius or 240) / 100, 2), state, int(z in RADIO), FACTS[z - 1], HINDI.get(e.symbol, '')])
+              e.jmol_color or '#d8d8e8', round(e.covalent_radius_pyykko / 100, 2), round((e.vdw_radius or 240) / 100, 2), state, int(z in RADIO), FACTS[z - 1], HINDI.get(e.symbol, ''), sorted(i.mass_number for i in e.isotopes if i.abundance)])
+    assert z in MASS or A in E[-1][-1], e.name
 assert len({(e[3], e[4]) for e in E}) == 118
 SYM = {e[0]: e for e in E}
 
@@ -373,5 +374,5 @@ for s, name, lat, a, c in METAL:
     crystal(name + ' metal', s, 'metal', 'In a solid piece, ' + about, *args)
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'atoms.js'); j = lambda v: '[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in v) + ']'
-open(out, 'w').write('// Made by tools/atoms.py: do not edit by hand.\n// symbol, name, kind, column, row, weight, mass number, electrons, colour, bond radius, outer radius, state, radioactive, about, Hindi\nexport const ELEMENTS = ' + j(E) + ';\n// name, formula, group, about, atoms, bonds\nexport const MOLECULES = ' + j(T) + ';\n// name, formula, group, about, cell, atoms, copies, longest bond\nexport const CRYSTALS = ' + j(X) + ';\nexport const GROUPS = ' + json.dumps(G) + ';\n')
+open(out, 'w').write('// Made by tools/atoms.py: do not edit by hand.\n// symbol, name, kind, column, row, weight, mass number, electrons, colour, bond radius, outer radius, state, radioactive, about, Hindi, kinds found in nature\nexport const ELEMENTS = ' + j(E) + ';\n// name, formula, group, about, atoms, bonds\nexport const MOLECULES = ' + j(T) + ';\n// name, formula, group, about, cell, atoms, copies, longest bond\nexport const CRYSTALS = ' + j(X) + ';\nexport const GROUPS = ' + json.dumps(G) + ';\n')
 print(len(E), 'elements,', len(T), 'molecules,', len(X), 'crystals,', os.path.getsize(out) // 1024, 'KB')

@@ -215,7 +215,9 @@ export function makePlants(scene, shared, light) {
 
   // ---- The living forest: seedlings grow, old trees fall, and new ones sprout near a parent.
   const treeSize = t => t.s * (0.07 + 0.93 * smooth(0, 0.32, t.age / t.life)) * (1 - 0.3 * t.eaten);
+  let bare = null; // a place where no tree may stand
   function drawTree(t) {
+    if (bare?.(t.x, t.z)) { t.shown = treeSize(t); t.mesh.setMatrixAt(t.i, m.makeScale(0, 0, 0)); t.mesh.instanceMatrix.needsUpdate = true; t.solid.r = 0; return; }
     const s = t.shown = treeSize(t);
     e.set((t.w - 0.5) * 0.12, t.a, 0); q.setFromEuler(e);
     if (t.fall) q.premultiply(tip.setFromAxisAngle(v.set(Math.cos(t.a), 0, Math.sin(t.a)), Math.min(1, t.fall) ** 2 * 1.5));
@@ -230,6 +232,7 @@ export function makePlants(scene, shared, light) {
     for (let n = 0; n < 10; n++) {
       const a = Math.random() * 6.28, d = 7 + Math.random() * 30, x = kin.x + Math.cos(a) * d, z = kin.z + Math.sin(a) * d, h = heightAt(x, z);
       if (Math.abs(x) > HALF - 20 || Math.abs(z) > HALF - 20 || !t.kind.ok(x, z, h, fbm(x / 35 + 11, z / 35 + 3, 3))) continue;
+      if (bare?.(x, z)) continue;
       let crowd = 0; near(x, z, 13, () => crowd++);
       if (crowd > 3) continue; // too crowded to get any light
       t.x = x; t.z = z; moveSolid(t.solid, x, z); break;
@@ -302,6 +305,7 @@ export function makePlants(scene, shared, light) {
       });
       return () => back.forEach(f => f());
     },
+    keepBare(test) { bare = test; for (const t of trees) if (test(t.x, t.z)) drawTree(t); },
     mat, low, trees, grow, forest, near,
     update(px, pz) { for (const c of chunks) c.mesh.visible = Math.hypot(c.mid.x - px, c.mid.z - pz) < c.far; },
     block(x, z, r) { addSolid({ x, z, r }); },
