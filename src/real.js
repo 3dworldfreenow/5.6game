@@ -14,8 +14,12 @@ function env() {
   s.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){vec3 n=normalize(p);vec3 c=n.y>0.?mix(vec3(.95,.98,1.),vec3(.38,.62,.95),pow(n.y,.6)):mix(vec3(.42,.5,.3),vec3(.16,.2,.1),pow(-n.y,.5));c+=vec3(1.,.92,.78)*(pow(max(dot(n,normalize(vec3(-.4,.7,.6))),0.),40.)*9.);c+=.5*pow(max(dot(n,normalize(vec3(.7,.35,.6))),0.),12.);gl_FragColor=vec4(c,1.);}' })));
   const p = new THREE.PMREMGenerator(renderer), was = renderer.getRenderTarget(); ENV = p.fromScene(s, .02).texture; renderer.setRenderTarget(was); p.dispose(); g.dispose(); return ENV;
 }
+const PLAIN = { bark: '#5f5640', rock: '#836950', sand: '#938163', wood: '#cdc9c4' };
 export function picture(name, repeat = true) {
-  return tex[name] ||= (() => { const t = new THREE.TextureLoader().load(`real/tx/${name}.webp`); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
+  return tex[name] ||= (() => { // A plain colour stands in until the picture is here, and stays if it never comes.
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 4; x.fillStyle = PLAIN[name] || '#888'; x.fillRect(0, 0, 4, 4); const t = new THREE.CanvasTexture(c);
+    new THREE.ImageLoader().load(`real/tx/${name}.webp`, i => { t.dispose(); t.image = i; t.needsUpdate = true; }, undefined, () => {});
+    t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
 }
 const shine = (m, k = .55) => { m.envMap = env(); m.envMapIntensity = k; return m; };
 const std = o => shine(new THREE.MeshStandardMaterial(o), o.envMapIntensity ?? .5);
