@@ -268,3 +268,6 @@ Never save the key in this repository, because everyone can read it.
 | `z-find.mp3` | Zebra कहाँ है? ज़ेबरा को छुओ! |
 | `z-name.mp3` | यह है Zebra! Z for Zebra! |
 | `z-collect.mp3` | तीन zebras ढूँढो! Touch three zebras! |
+
+## New lines
+The letter sounds and the sand tray: see `NEW.md`.

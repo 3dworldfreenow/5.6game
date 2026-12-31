@@ -51,7 +51,7 @@ Then open <http://localhost:8000>.
 
 - `src/life.js`: the ecosystem. Lifespans, limits and strength are in `NEEDS`, starting numbers in `START`
 - `src/people.js`: the explorer, the camp crew and their guns
-- `src/abc.js`: Pip's ABC, a touch game for small children; `src/words.js` its words, `src/toys.js` its 3D toys, signs and basket
+- `src/abc.js`: Pip's ABC, a touch game for small children; `src/words.js` its words, `src/toys.js` its 3D toys, signs and basket (simple toys for a slow network), `src/real.js` the real-looking things (models in `real/`, makers in `real/CREDITS.md`), `src/trace.js` the sand tray for writing letters. One letter goes: see and touch, hear the name and the sound, write it in the sand, find it again later. Letters that are not sure yet come back sooner. `node voice/new.mjs` lists the lines without a recording
 - `src/park.js`: the Atom Park, where all atoms and the things they make stand on the island and grow as you come near, and where the gun knocks out electrons, protons and neutrons (ions, new elements, decay, fission); `src/lab.js` their models, and the lab to mix atoms; `src/atoms.js` its science data, written and checked by `tools/atoms.py`
 - `src/powers.js`: the Atom Powers, short film-like scenes (shrink to the quarks, a dinosaur into atoms and back, lead to gold, make from air, stop time, a star, a black hole that bends light, antimatter, the size of the universe, the Big Bang, the meteor, lightning, northern lights, diamond rain, tunnelling, copies)
 - `src/names.js`: the child's name in the ABC game, typed at the start or given by a personal link; it stays on that phone

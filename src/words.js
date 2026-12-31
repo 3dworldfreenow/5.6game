@@ -39,6 +39,7 @@ const PLAIN = {
   one: 'One!', two: 'Two!', three: 'Three!',
   good1: 'Yay! You did it!', good2: 'Wow! Well done!', good3: 'Hooray! Clever you!', good4: 'Super! High five!',
   try: 'Good try! Let\'s look again.',
+  write: 'Let\'s write letters in the sand!', trace: 'Follow the firefly with your finger!', free: 'Super! Now write it all by yourself!', home: 'Now find a real one at home, and show it to a grown-up! Then touch the picture.',
   party: 'Dance time! Shake your tail, like a dinosaur!',
   done: 'You know your A, B, C, from A to Z! Pip is so proud of you!',
 };
@@ -91,15 +92,23 @@ export const GENERAL = {
   one: 'One! एक!', two: 'Two! दो!', three: 'Three! तीन!',
   good1: 'Yay! शाबाश!', good2: 'Wow! बहुत बढ़िया!', good3: 'Hooray! कमाल कर दिया!', good4: 'Super! High five!',
   try: 'कोई बात नहीं! फिर से देखो।',
+  write: 'चलो, रेत पर letters लिखें!',
+  trace: 'अब उंगली से लिखो! जुगनू के पीछे पीछे चलो!',
+  free: 'वाह! अब खुद से लिखो!',
+  home: 'अब घर में असली वाला ढूँढो, और किसी बड़े को दिखाओ! फिर इसे छुओ।',
   party: 'Dance time! Dinosaur की तरह पूँछ हिलाओ!',
   done: 'वाह! A से Z तक, आपको सब आ गया! Pip बहुत खुश है!',
 };
+// The sound that a letter makes: [Hindi letters, for a Hindi voice; for an English voice]
+const SOUND = { a: ['ऐ', 'aah'], b: ['ब', 'buh'], c: ['क', 'kuh'], d: ['ड', 'duh'], e: ['ए', 'eh'], f: ['फ़', 'fff'], g: ['ग', 'guh'], h: ['ह', 'huh'], i: ['आइ', 'eye'], j: ['ज', 'juh'], k: ['क', 'kuh'], l: ['ल', 'lll'], m: ['म', 'mmm'], n: ['न', 'nnn'], o: ['ऑ', 'oh'], p: ['प', 'puh'], q: ['क्व', 'kwuh'], r: ['र', 'rrr'], s: ['स', 'sss'], t: ['ट', 'tuh'], u: ['अ', 'uh'], v: ['व', 'vvv'], w: ['व', 'wuh'], x: ['ज़', 'zzz'], y: ['य', 'yuh'], z: ['ज़', 'zzz'] };
+for (const w of WORDS) ENGLISH[w.id + '-sound'] = `${w.letter} says: ${SOUND[w.id][1]}, ${SOUND[w.id][1]}, ${SOUND[w.id][1]}! ${w.word}!`;
 export const LINES = { ...GENERAL };
 for (const w of WORDS) {
   const [hi, ko, yay, same] = HINDI[w.id], for_ = `${w.letter} for ${w.word}!`, are = w.id === 'g'; w.hindi = hi;
   Object.assign(LINES, {
     [w.id + '-learn']: `${w.letter}! ${for_} ${same ? '' : `${w.word} यानी ${hi}! `}${ko} को छुओ!`,
     [w.id + '-yay']: `${yay} ${for_}`,
+    [w.id + '-sound']: `${w.letter} बोलता है: ${SOUND[w.id][0]}! ${SOUND[w.id][0]}, ${SOUND[w.id][0]}, ${w.word}!`,
     [w.id + '-find']: `${w.word} कहाँ ${are ? 'हैं' : 'है'}? ${ko} को छुओ!`,
     [w.id + '-name']: `${are ? 'ये हैं' : 'यह है'} ${w.word}${same ? '' : `, यानी ${hi}`}! ${for_}`,
     [w.id + '-collect']: `तीन ${w.many} ढूँढो! Touch three ${w.many}!`,

@@ -1,6 +1,7 @@
 // The things of the ABC game as real objects of the island: 26 toys, what they stand on, wooden signs and a basket.
 // Every toy is baked into one or a few meshes with vertex colours. Its foot is at y = 0 and it looks along +z.
 import * as THREE from 'three';
+import * as real from './real.js';
 
 const PI = Math.PI, C = new THREE.Color();
 const MAT = {
@@ -9,7 +10,9 @@ const MAT = {
   glow: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, emissive: '#ff9a1a', emissiveIntensity: .55 }),
   glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .1, transparent: true, opacity: .22, depthWrite: false }),
   water: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, transparent: true, opacity: .86 }),
+  wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), post: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), bark: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
 };
+const dress = () => { if (MAT.wood.map) return; MAT.wood.map = MAT.post.map = real.picture('wood'); MAT.bark.map = real.picture('bark'); for (const k of ['wood', 'post', 'bark']) MAT[k].needsUpdate = true; }; // photographs of real wood
 const sph = (r, w = 20, h = 14, ...a) => new THREE.SphereGeometry(r, w, h, ...a), box = (a, b, c) => new THREE.BoxGeometry(a, b, c), cyl = (a, b, h, n = 18, ...x) => new THREE.CylinderGeometry(a, b, h, n, ...x), cone = (r, h, n = 14) => new THREE.ConeGeometry(r, h, n), tor = (R, r, arc = 2 * PI, n = 28) => new THREE.TorusGeometry(R, r, 8, n, arc), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12);
 const lathe = (pts, n = 28) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n), round = pts => lathe(new THREE.SplineCurve(pts.map(p => new THREE.Vector2(...p))).getPoints(26).map(p => [Math.max(0, p.x), p.y]), 36), tube = (pts, r, n = 20) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), n, r, 7);
 
@@ -27,9 +30,9 @@ class Kit {
   done() {
     const root = new THREE.Group();
     for (const [key, list] of Object.entries(this.bits)) {
-      const [name, m] = key.split('|'); let n = 0; for (const [g] of list) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let i = 0;
-      for (const [g, c] of list) { pos.set(g.attributes.position.array, i * 3); nor.set(g.attributes.normal.array, i * 3); C.set(c); for (let k = 0; k < g.attributes.position.count; k++) C.toArray(col, (i + k) * 3); i += g.attributes.position.count; g.dispose(); }
-      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const [name, m] = key.split('|'); let n = 0; for (const [g] of list) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2), P = [0, 0, 0], N = [0, 0, 0]; let i = 0, b = 0;
+      for (const [g, c] of list) { pos.set(g.attributes.position.array, i * 3); nor.set(g.attributes.normal.array, i * 3); C.set(c); for (let k = 0; k < g.attributes.position.count; k++) { C.toArray(col, (i + k) * 3); for (const q of [0, 1, 2]) { P[q] = g.attributes.position.array[k * 3 + q]; N[q] = Math.abs(g.attributes.normal.array[k * 3 + q]); } const a = m === 'bark' ? [Math.atan2(P[0], P[2]) * .48, P[1] * .7] : N[1] > .7 ? [P[0], P[2]] : N[0] > .7 ? [P[2], P[1]] : [P[0], P[1]]; uv[(i + k) * 2] = (m === 'post' ? a[1] : a[0]) * .5 + b * .37; uv[(i + k) * 2 + 1] = (m === 'post' ? a[0] : a[1]) * .5 + b * .23; } b++; i += g.attributes.position.count; g.dispose(); }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       const mesh = new THREE.Mesh(G, MAT[m]); mesh.castShadow = m !== 'glass' && m !== 'water'; mesh.receiveShadow = true; if (m === 'glass') mesh.renderOrder = 3;
       let to = root; if (name) { to = root.getObjectByName(name); if (!to) { to = new THREE.Group(); to.name = name; to.position.set(...(this.pivots[name] || [0, 0, 0])); root.add(to); } } to.add(mesh);
     }
@@ -53,7 +56,7 @@ function sitter(k, fur, light, dark, mane) {
   for (const s of [-1, 1]) k.add(sph(.065, 12, 10), '#1d1510', s * .17, 1.35, .42, { p: 'head', m: 'shiny' }).add(sph(.022, 8, 6), '#fff', s * .17 + .02, 1.375, .478, h);
   if (!mane) { for (const j of [-1, 0, 1]) k.add(cap(.022, .14), dark, j * .1, 1.6 - Math.abs(j) * .02, .27, { ...h, r: [-.75, 0, 0] }); for (const s of [-1, 1]) for (const y of [.5, .72]) k.add(cap(.025, .18), dark, s * .4, y, .05, { r: [PI / 2 - .3, 0, s * .2] }); }
 }
-const post = (k, h = 2.1) => k.add(cyl(.09, .13, h, 9), WOOD, -.75, h / 2, -.1).add(tube([[-.75, h - .12, -.1], [-.4, h + .12, -.05], [.1, h + .1, 0]], .06), WOOD).add(cyl(.05, .06, .7, 8), WOOD, -.5, h - .28, -.07, { r: [0, 0, -.75] });
+const post = (k, h = 2.1) => k.add(cyl(.09, .13, h, 16), '#b98a5a', -.75, h / 2, -.1, { m: 'post' }).add(tube([[-.75, h - .12, -.1], [-.4, h + .12, -.05], [.1, h + .1, 0]], .06), '#b98a5a', 0, 0, 0, { m: 'wood' }).add(cyl(.05, .06, .7, 12), '#a87a4c', -.5, h - .28, -.07, { r: [0, 0, -.75], m: 'post' });
 
 const MAKE = {
   a: [k => k.add(round([[0, .1], [.2, .03], [.4, .1], [.6, .42], [.66, .78], [.55, 1.08], [.3, 1.2], [.1, 1.12], [0, 1.04]]), RED, 0, 0, 0, { m: 'shiny' }).add(tube([[0, 1.04, 0], [.03, 1.25, 0], [.12, 1.42, 0]], .035), DARK).leaf(.06, 1.27, 0, 1.5, .35), 'stump'],
@@ -85,20 +88,26 @@ const MAKE = {
 };
 
 // What a toy stands on or hangs from: [height of the toy above the ground, how it is built].
+// A piece of a real tree trunk: bark outside, year rings on the cut.
+function log(k, r, h, sx = 1, sz = 1) {
+  const g = new THREE.CylinderGeometry(r, r * 1.13, h, 56, 6, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), q = 1 + Math.sin(a * 5) * .02 + Math.sin(a * 13 + 1) * .013 + (.5 - p.getY(i) / h) ** 3 * Math.max(0, Math.sin(a * 4 + 1)) * .22; p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q); } g.computeVertexNormals();
+  k.add(g, '#fff', 0, h / 2, 0, { s: [sx, 1, sz], m: 'bark' }); const n = 11; for (let i = 0; i < n; i++) k.add(new THREE.RingGeometry(r * i / n, r * (i + 1) / n * (i === n - 1 ? .985 : 1), 56), i === n - 1 ? '#8a6a45' : i % 2 ? '#dcb884' : '#c99f68', 0, h + .012, 0, { r: [-PI / 2, 0, 0], s: [sx, sz, 1], m: 'wood' });
+}
 const BASE = {
   ground: [0], sky: [1.5], nestlet: [.1, k => { for (let i = 0; i < 3; i++) k.add(tor(.5 + i * .07, .08, 2 * PI, 11), ['#9a6b3a', '#b58248', '#7f5429'][i], 0, .07 + i * .06, 0, { r: [PI / 2 + i * .05, 0, i] }); }],
-  stump: [.62, k => { k.add(cyl(.72, .88, .6, 11), '#7a5230', 0, .3, 0).add(cyl(.7, .7, .03, 22), '#d8b27a', 0, .61, 0); for (const r of [.2, .38, .56]) k.add(tor(r, .012, 2 * PI, 22), '#b98c55', 0, .627, 0, { r: [PI / 2, 0, 0] }); for (let i = 0; i < 5; i++) k.add(cone(.17, .55, 6), '#6b4628', Math.sin(i * 1.26) * .85, .1, Math.cos(i * 1.26) * .85, { r: [Math.cos(i * 1.26) * 1.0, 0, -Math.sin(i * 1.26) * 1.0] }); k.add(sph(.16), '#e2553d', .82, .28, .38, { s: [1, .6, 1] }).add(cyl(.05, .06, .24, 8), '#fff3dc', .82, .14, .38); }],
-  table: [.5, k => { k.add(cyl(.98, 1.08, .48, 14), '#7a5230', 0, .24, 0, { s: [1.2, 1, .8] }).add(cyl(.96, .96, .03, 24), '#d8b27a', 0, .49, 0, { s: [1.2, 1, .8] }); }],
+  stump: [.62, k => log(k, .76, .6)],
+  table: [.5, k => log(k, 1.08, .48, 1.2, .8)],
   pond: [.35, k => { k.add(cyl(1.35, 1.35, .05, 30), '#49b9e6', 0, .05, 0, { m: 'water' }); for (let i = 0; i < 17; i++) { const a = i / 17 * 2 * PI; k.add(new THREE.IcosahedronGeometry(.2 + i * 7 % 5 * .025, 0), ['#9a958a', '#b5afa2', '#837e74'][i % 3], Math.cos(a) * 1.4, .06, Math.sin(a) * 1.4, { s: [1.2, .7, 1], r: [0, i, 0] }); } for (const [x, z] of [[-.8, -.4], [.75, .55]]) k.add(cyl(.24, .24, .02, 14, 1, false, .4, 5.6), '#4c9a44', x, .09, z); for (let i = 0; i < 6; i++) k.add(cone(.03, .9 + i % 3 * .2, 5), '#4d9440', 1.05 + i * .06, .45, -.8 + i * .09, { r: [0, 0, (i - 2) * .06] }); }],
-  hook: [.55, k => { post(k, 2.15); }], string: [.75, k => { post(k, 2.7); }], perch: [1.02, k => { k.add(cyl(.09, .14, 1.0, 9), WOOD, 0, .5, 0).add(cyl(.06, .06, 1.3, 9), WOOD, 0, 1.02, .08, { r: [0, 0, PI / 2] }); }],
+  hook: [.55, k => { post(k, 2.15); }], string: [.75, k => { post(k, 2.7); }], perch: [.62, k => { k.add(cyl(.1, .15, 1.62, 16), '#b98a5a', .28, .81, -.1, { m: 'post' }); }],
 };
 const cache = {}, baked = (key, f) => cache[key] ||= f();
-export function toy(id) { // {o: the object with its middle at the origin, h, w, up: height above the ground, base}
+export function toy(id) { // {o: the object with its middle at the origin, h, w, up: height above the ground, base, live: how it moves}
+  const R = real.get(id); if (R) { const o = new THREE.Group(), base = R.base || MAKE[id][1], G = new THREE.Group(); G.name = 'model'; G.position.y = -R.h / 2; G.add(R.g); G.userData = R.g.userData; o.add(G); return { o, h: R.h, w: Math.max(R.w, .9), up: BASE[base][0] + R.h / 2, base, live: (g, t) => R.live(g, t) }; }
   const [make, base, pivots, turn = 0, lean = 0, tilt = 0] = MAKE[id];
   const T = baked(id, () => { const k = new Kit(pivots); make(k); const g = k.done(); g.rotation.set(tilt, turn * PI / 180, lean); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); return { g, h: b.max.y - b.min.y, w: b.max.x - b.min.x, mid: (b.max.y + b.min.y) / 2, low: b.min.y }; });
   const o = new THREE.Group(), g = T.g.clone(true); g.name = 'model'; g.position.y = -T.mid; o.add(g); return { o, h: T.h, w: Math.max(T.w, .9), up: BASE[base][0] + T.mid - (base === 'ground' ? T.low : 0), base };
 }
-export function stand(base) { const f = BASE[base][1]; return f ? baked('base ' + base, () => { const k = new Kit(); f(k); return k.done(); }).clone(true) : null; }
+export function stand(base) { dress(); const f = BASE[base][1]; return f ? baked('base ' + base, () => { const k = new Kit(); f(k); return k.done(); }).clone(true) : null; }
 
 // Small lives of their own. g: the model, t: seconds.
 const part = (g, n) => g.getObjectByName(n), wag = (g, t) => { part(g, 'tail').rotation.z = Math.sin(t * 2.4) * .12; part(g, 'head').rotation.set(Math.sin(t * .9) * .05, Math.sin(t * .7) * .22, Math.sin(t * 1.3) * .07); };
@@ -115,16 +124,17 @@ export const LIVE = {
 };
 
 export function basket() {
+  const R = real.get('basket'); if (R) return R.g;
   return baked('basket', () => { const k = new Kit(); k.add(lathe([[0, .05], [.62, .05], [.68, .1], [.86, .72], [.8, .72], [.62, .14], [0, .12]], 20), '#a8733a'); for (let i = 0; i < 4; i++) k.add(tor(.7 + i * .05, .05), i % 2 ? '#c08d4e' : '#8d5f2e', 0, .15 + i * .17, 0, { r: [PI / 2, 0, 0] }); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI; k.add(box(.09, .66, .03), i % 2 ? '#c99a5c' : '#9a6a35', Math.sin(a) * .79, .4, Math.cos(a) * .79, { r: [.26, a, 0] }); } k.add(tor(.86, .075), '#7f5429', 0, .74, 0, { r: [PI / 2, 0, 0] }).add(tor(.84, .05, PI), '#7f5429', 0, .74, -.0, { r: [-.5, 0, 0] }); return k.done(); }).clone(true);
 }
-export function glassToLook() { return baked('look', () => { const k = new Kit(); k.add(tor(.5, .09), '#d4431a', 0, 1.25, 0).add(cyl(.47, .47, .03, 26), '#cdeffc', 0, 1.25, 0, { r: [PI / 2, 0, 0], m: 'glass' }).add(cap(.1, .55), WOOD, .55, .5, 0, { r: [0, 0, .62] }); return k.done(); }).clone(true); }
+export function glassToLook() { const R = real.get('look'); if (R) return R.g; return baked('look', () => { const k = new Kit(); k.add(tor(.5, .09), '#d4431a', 0, 1.25, 0).add(cyl(.47, .47, .03, 26), '#cdeffc', 0, 1.25, 0, { r: [PI / 2, 0, 0], m: 'glass' }).add(cap(.1, .55), WOOD, .55, .5, 0, { r: [0, 0, .62] }); return k.done(); }).clone(true); }
 export function album() { return baked('album', () => { const k = new Kit(); for (const s of [-1, 1]) { k.add(box(.85, 1.05, .07), '#3f8f4c', s * .42, .62, -.05, { r: [-.18, s * -.22, 0] }).add(box(.76, .95, .08), '#fff6e0', s * .41, .63, .02, { r: [-.18, s * -.22, 0] }); [[RED, -.17, .85], [BLUE, .17, .85], [YELLOW, -.17, .47], [PINK, .17, .47]].forEach(([c, x, y]) => k.add(sph(.12, 14, 10), c, s * .41 + x, y, .09 - (y - .63) * .18, { s: [1, 1, .3], r: [-.18, s * -.22, 0] })); } return k.done(); }).clone(true); }
 
 // A wooden sign: boards on two posts. draw(x, W, H) paints on it; big: raised letters in front, cut from thick wood.
 export function sign(w, h, y, draw, big) {
-  const k = new Kit(), n = Math.max(2, Math.round(h / .55)), g = new THREE.Group(), tone = ['#9c6b3c', '#8b5c31', '#a97844', '#94643a'];
-  for (const s of [-1, 1]) k.add(cyl(big || y > 1 ? .11 : .07, big || y > 1 ? .15 : .09, y + h / 2 + (y > 1 ? .35 : .12), 9), DARK, s * (w / 2 - .3), (y + h / 2 + (y > 1 ? .35 : .12)) / 2 - .05, -.16); if (y > 1) for (const s of [-1, 1]) k.add(cone(.15, .2, 9), DARK, s * (w / 2 - .3), y + h / 2 + .39, -.16);
-  for (let i = 0; i < n; i++) k.add(box(w + (i * 7 % 3 - 1) * .09, h / n - .03, .12), tone[i % 4], (i * 5 % 3 - 1) * .03, y - h / 2 + (i + .5) * h / n, 0, { r: [0, 0, (i * 3 % 3 - 1) * .006] });
+  dress(); const k = new Kit(), n = Math.max(2, Math.round(h / .55)), g = new THREE.Group(), tone = ['#b88552', '#a67444', '#c4925c', '#ae7c4b'];
+  for (const s of [-1, 1]) k.add(cyl(big || y > 1 ? .11 : .07, big || y > 1 ? .15 : .09, y + h / 2 + (y > 1 ? .35 : .12), 16), '#8a633c', s * (w / 2 - .3), (y + h / 2 + (y > 1 ? .35 : .12)) / 2 - .05, -.16, { m: 'post' }); if (y > 1) for (const s of [-1, 1]) k.add(cone(.15, .2, 9), DARK, s * (w / 2 - .3), y + h / 2 + .39, -.16);
+  for (let i = 0; i < n; i++) k.add(box(w + (i * 7 % 3 - 1) * .09, h / n - .03, .12), tone[i % 4], (i * 5 % 3 - 1) * .03, y - h / 2 + (i + .5) * h / n, 0, { r: [0, 0, (i * 3 % 3 - 1) * .006], m: 'wood' });
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) k.add(sph(.035, 8, 6), '#3a2a1c', s * (w / 2 - .3), y - h / 2 + (i + .5) * h / n, .07);
   for (const s of [-1, 1]) k.leaf(s * w / 2, y + h / 2, .08, 1.5, s > 0 ? .5 : 2.6).leaf(s * w / 2, y + h / 2 - .1, .1, 1.2, s > 0 ? -.5 : 3.7);
   g.add(k.done()); const own = [];
@@ -143,8 +153,13 @@ export function photos(renderer, ids, N = 200) {
   const sun = new THREE.DirectionalLight('#fff3dc', 2.6); sun.position.set(-2, 4, 5); S.add(sun, new THREE.HemisphereLight('#e8f6ff', '#8fae72', 1.9)); renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0, 0);
   const g = new Uint8ClampedArray(256).map((_, i) => 255 * (i / 255) ** (1 / 2.2));
   for (const id of ids) {
-    const t = toy(id); S.add(t.o); const d = Math.max(t.h, t.w) * 1.12 / 2 / Math.tan(13 * PI / 180) + .5; cam.position.set(0, d * .18, d); cam.lookAt(0, 0, 0); renderer.setRenderTarget(T); renderer.clear(); renderer.render(S, cam); renderer.readRenderTargetPixels(T, 0, 0, N, N, px); S.remove(t.o);
+    const t = toy(id); t.live?.(t.o.getObjectByName('model'), 1.3); t.o.traverse(q => { if (q.name === 'glow') q.visible = false; }); t.o.updateMatrixWorld(true); S.add(t.o); const d = Math.max(t.h, t.w) * 1.12 / 2 / Math.tan(13 * PI / 180) + .5; cam.position.set(0, d * .18, d); cam.lookAt(0, 0, 0); renderer.setRenderTarget(T); renderer.clear(); renderer.render(S, cam); renderer.readRenderTargetPixels(T, 0, 0, N, N, px); S.remove(t.o);
     const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const a = ((N - 1 - r) * N + c) * 4, b = (r * N + c) * 4; for (let q = 0; q < 3; q++) im.data[b + q] = g[px[a + q]]; im.data[b + 3] = px[a + 3]; } x.putImageData(im, 0, 0); out[id] = cv.toDataURL();
   }
   renderer.setRenderTarget(was); renderer.shadowMap.autoUpdate = auto; renderer.setClearColor(cc, ca); T.dispose(); return out;
+}
+
+// The frame of the sand tray: four boards and a back.
+export function frame(w, h) {
+  dress(); const k = new Kit(), c = '#b98552', t = .17; for (const s of [-1, 1]) k.add(box(w + t * 2, t, .3), c, 0, s * (h + t) / 2, .02, { m: 'wood' }).add(box(t, h, .3), '#a97646', s * (w + t) / 2, 0, .02, { m: 'post' }).add(cyl(.09, .11, 1.7, 14), '#8a633c', s * w * .36, -1.0, -.66, { r: [.5, 0, 0], m: 'post' }); k.add(box(w, h, .06), '#8a633c', 0, 0, -.1, { m: 'wood' }); return k.done();
 }
