@@ -1,6 +1,6 @@
 // Prehistoric plants and rocks, drawn as instanced meshes in square chunks so far ones can be skipped.
 import * as THREE from 'three';
-import { HALF, VOLCANO, clamp, fbm, heightAt, seeded, slopeAt, smooth } from './terrain.js';
+import { HALF, VOLCANO, clamp, fbm, heightAt, seeded, slopeAt, smooth, ROCK_GLSL } from './terrain.js';
 
 class Shape {
   constructor() { this.pos = []; this.col = []; }
@@ -139,14 +139,19 @@ function grass() {
   }
   return s.build(2.5);
 }
-function rock() {
-  const s = new Shape(), g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
+// Big bumps, then ledges and cracks, all real shape.
+function rock(light) {
+  const s = new Shape(), g = new THREE.IcosahedronGeometry(1, light ? 4 : 6), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const j = 0.65 + 0.7 * fbm(p.getX(i) * 1.1 + 4, p.getY(i) * 1.1 + p.getZ(i) * 1.7, 2);
+    const a = p.getX(i), b = p.getY(i), c = p.getZ(i), ridge = 1 - Math.abs(2 * fbm(a * 2.1 + b * 1.3 + 9, c * 2.1 - b * 1.7 + 3, 2) - 1);
+    const j = 0.6 + 0.7 * fbm(a * 1.1 + 4, b * 1.1 + c * 1.7, 2) + 0.2 * ridge * ridge + 0.1 * fbm(a * 5 + b * 2, c * 5 - b * 3, 2);
     p.setXYZ(i, p.getX(i) * j * 1.25, p.getY(i) * j * 0.85, p.getZ(i) * j);
   }
   s.add(g, C('#5f574e'), C('#a0968a'));
-  return s.build();
+  const o = s.build(), q = o.attributes.position, n = o.attributes.normal, sum = new Map(), key = i => `${q.getX(i).toFixed(3)},${q.getY(i).toFixed(3)},${q.getZ(i).toFixed(3)}`; // round the small edges
+  for (let i = 0; i < q.count; i++) { const k = key(i), v = sum.get(k) || new THREE.Vector3(); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); sum.set(k, v); }
+  for (let i = 0; i < q.count; i++) { const v = sum.get(key(i)), l = v.length() || 1; n.setXYZ(i, v.x / l, v.y / l, v.z / l); }
+  return o;
 }
 
 const steepOk = (x, z, max) => slopeAt(x, z) < max;
@@ -195,6 +200,14 @@ export function makePlants(scene, shared, light) {
   mat.onBeforeCompile = s => dress(s, false); low.onBeforeCompile = s => dress(s, true); // low plants can be kept short around a story scene
   low.customProgramCacheKey = () => 'low';
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  stone.onBeforeCompile = s => { // the rock photo, laid on from three sides
+    for (const k of ['uRock', 'uRockH', 'uRockOn']) s.uniforms[k] = shared[k];
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position*length(instanceMatrix[0].xyz)+instanceMatrix[3].xyz*.37;vON=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;' + ROCK_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 w=sides(normalize(vON)),q=vO*3.2;if(uRockOn>0.)diffuseColor.rgb*=rockC3(q,w)*1.1;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uRockOn>0.)normal=bumpy(-vViewPosition,normal,q,w,.4);');
+  };
   const r = seeded(77), chunks = [], solids = new Map(), CH = 100, trees = [], falling = new Set();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
 
@@ -257,7 +270,7 @@ export function makePlants(scene, shared, light) {
   }
 
   for (const k of KINDS) {
-    const geo = k.make(), cells = new Map(), side = k.far > 500 ? CH * 2 : CH;
+    const geo = k.make(light), cells = new Map(), side = k.far > 500 ? CH * 2 : CH;
     const count = k.r ? k.count : Math.round(k.count * (light ? 0.5 : 1));
     for (let i = 0; i < count; i++) {
       for (let tries = 0; tries < 6; tries++) {
@@ -288,6 +301,7 @@ export function makePlants(scene, shared, light) {
           group.push(t); trees.push(t); o.solid.tree = t; drawTree(t);
         });
       }
+      if (!k.r) mesh.layers.set(1); // small plants are left out of the mirror picture
       mesh.castShadow = !!k.shadow; mesh.receiveShadow = true;
       mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 25;
       scene.add(mesh); chunks.push({ mesh, mid, far: (light ? 0.8 : 1) * k.far + side * 0.6 });
@@ -306,7 +320,7 @@ export function makePlants(scene, shared, light) {
       return () => back.forEach(f => f());
     },
     keepBare(test) { bare = test; for (const t of trees) if (test(t.x, t.z)) drawTree(t); },
-    mat, low, trees, grow, forest, near,
+    mat, low, stone, trees, grow, forest, near,
     update(px, pz) { for (const c of chunks) c.mesh.visible = Math.hypot(c.mid.x - px, c.mid.z - pz) < c.far; },
     block(x, z, r) { addSolid({ x, z, r }); },
     // Pushes a circle out of trunks and rocks.

@@ -10,6 +10,7 @@ import { MAN, MAN_NEED, People, Person } from './people.js';
 import { NEEDS } from './life.js';
 import { Story } from './story.js';
 import { Abc } from './abc.js';
+import { Look, EFFECTS } from './look.js';
 import { readNames } from './names.js';
 import { Journal } from './journal.js';
 
@@ -42,7 +43,7 @@ class World {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(58, 1, .3, 5000);
     this.sky = new Sky(this.scene, touch);
-    this.scene.add(makeGround(), makeLava(this.sky.shared), makeWater(this.sky.shared));
+    this.scene.add(makeGround(this.sky.shared), makeLava(this.sky.shared), this.water = makeWater(this.sky.shared));
     this.plants = makePlants(this.scene, this.sky.shared, touch);
     this.mapPicture = drawMap(256);
     this.keys = new Set(); this.stick = { x: 0, y: 0 };
@@ -50,6 +51,7 @@ class World {
     this.mode = 'menu'; this.camYaw = 2.4; this.camPitch = .16; this.zoom = 1; this.view = VIEWS.behind; this.sinceLook = 9; this.clock = 0; this.mapWait = 0;
     this.sound = new Sound(store.get('muted', false));
     this.life = new Life(this, touch); this.people = this.life.people = new People(this); this.journal = new Journal(this);
+    this.movie = new Look(this, touch, store);
     this.choose(store.get('pick', 'rex'));
     this.resize(); addEventListener('resize', () => this.resize());
     this.bind(); this.setView(store.get('view', 'behind'), true); this.updateHud();
@@ -102,6 +104,7 @@ class World {
       if (this.mode === 'story') return this.story.key(e); if (this.mode === 'abc') return this.abc.key(e); if (this.mode === 'lab') return this.lab.key(e);
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (this.mode === 'play' && !this.journal.open && this.powers?.key(e)) return; if (this.mode === 'play' && !this.journal.open && !this.powers && e.code === 'KeyQ') return void this.openPowers();
+      if (e.code === 'Escape' && !$('looks').hidden) return this.openLook(false); if (this.tour?.shot) { if (e.code === 'Escape') this.tour.stop(); else if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); this.tour.next(); } return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.journal.open ? this.journal.close() : this.mode === 'play' ? this.pause() : this.play(); return; }
       if (this.mode !== 'play' || this.journal.open) return;
       if (gameKeys.includes(e.code)) e.preventDefault();
@@ -154,6 +157,10 @@ class World {
     const kid = readNames(store).kid; if (kid) $('abc').textContent = kid.show + '’s ABC';
     $('abc').onclick = () => { if (touch) this.fullscreen(true); this.playAbc(); };
     $('powerOpen').onclick = () => this.openPowers();
+    $('lookOpen').onclick = () => this.openLook(); $('lookShut').onclick = () => this.openLook(false); $('lookTour').onclick = () => { if (touch) this.fullscreen(true); this.startTour(); };
+    $('lookMovie').onclick = () => { this.movie.choose(true); for (const k in this.movie.on) this.movie.on[k] = true; this.movie.apply(); this.showLook(); }; $('lookFast').onclick = () => { this.movie.choose(false); this.showLook(); };
+    $('lookRain').onclick = () => { const L = this.life; L.raining = !L.raining; L.nextRain = L.raining ? 90 : 200; this.showLook(); };
+    $('lookList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.see) return void this.startTour(b.dataset.see); const k = b.dataset.fx; this.movie.on[k] = !this.movie.on[k]; this.movie.apply(); b.setAttribute('aria-checked', this.movie.on[k]); };
     $('atoms').onclick = () => { if (touch) this.fullscreen(true); this.openPark(); };
     $('labOpen').onclick = () => { if (touch) this.fullscreen(true); this.openLab(); };
     $('film').onclick = () => { if (touch) this.fullscreen(true); this.tellStory(); };
@@ -197,7 +204,7 @@ class World {
 
   // One tap jumps, two quick taps attack at that spot.
   tap(x, y, finger) {
-    if (!this.playing || this.watch || this.powers?.busy) return; if (!$('powers').hidden) return this.powers.menu(false);
+    if (!this.playing || this.watch || this.powers?.busy || this.tour?.shot) return; if (!$('powers').hidden) return this.powers.menu(false);
     if (this.park?.tap(x, y)) { clearTimeout(this.jumpSoon); this.lastTap = null; return; }
     const now = performance.now(), l = this.lastTap;
     if (l && now - l.t < 330 && Math.hypot(l.x - x, l.y - y) < 70) { clearTimeout(this.jumpSoon); this.lastTap = null; this.attack(x, y); return; }
@@ -260,7 +267,15 @@ class World {
     try { const [m] = await Promise.all([import('./powers.js'), document.fonts?.load('900 60px Nunito', 'Aa').catch(() => {})]); this.powers = new m.Powers(this); this.park?.bend(this.powers.pull); this.powers.menu(true); }
     catch (e) { console.error(e); this.toast('The powers could not open. Check the internet and try again.', 5); } finally { b.disabled = false; }
   }
-  draw() { const s = this.powers?.inner; this.renderer.render(s ? s.scene : this.scene, s ? s.cam : this.camera); }
+  draw() { const s = this.powers?.inner; this.movie.draw(s ? s.scene : this.scene, s ? s.cam : this.camera); }
+  // ---------- Graphics ----------
+  showLook() {
+    const L = this.movie, box = $('lookList'); $('lookMovie').setAttribute('aria-pressed', L.movie); $('lookFast').setAttribute('aria-pressed', !L.movie); $('lookNote').textContent = !L.able ? 'This device can only draw the fast picture.' : !L.movie ? 'Fast: for older phones.' : L.auto ? 'Movie: all effects. It gets lighter by itself if the game is slow.' : 'Movie: all effects.';
+    box.innerHTML = EFFECTS.map(([k, name, text, hindi]) => `<div><button class="see" data-see="${k}"><b>${name}</b><span>${text}</span><span lang="hi">${hindi}</span></button><button class="sw" role="switch" data-fx="${k}" aria-checked="${L.movie && L.on[k]}" aria-label="${name}" ${L.movie ? '' : 'disabled'}></button></div>`).join('');
+    $('lookRain').textContent = this.life.raining ? 'Stop the rain' : 'Make it rain';
+  }
+  openLook(on = true) { $('looks').hidden = !on; if (on) { this.showLook(); $('lookShut').focus({ preventScroll: true }); } }
+  async startTour(only) { try { const { Tour } = await import('./tour.js'); this.openLook(false); if (this.mode === 'menu') this.play(); if (this.powers?.busy || this.mode !== 'play') return; if (this.park?.was) return this.toast('Leave the Atom Park first.', 3); this.tour ||= new Tour(this); this.tour.start(only); } catch (e) { console.error(e); this.toast('The tour could not open. Check the internet and try again.', 5); } }
   walkTo(name) { this.lab.leave(); if (this.mode === 'play') this.pause(); this.openPark(name); }
   async openLab(show) { // the lab is loaded only when somebody wants it
     this.sound.wake(); const b = $('labOpen'); if (b.disabled) return; b.disabled = true;
@@ -442,12 +457,13 @@ class World {
   thump(d, vol) { this.sound.step(clamp(d.radius / 2, .1, 1) * vol * 1.6); if (d.radius > 1.7) this.shake = Math.max(this.shake || 0, vol * .35); }
 
   // ---------- Frame ----------
-  step(dt) {
+  step(dt) { this.live(dt); this.movie.step(dt); }
+  live(dt) {
     this.clock += dt; if (this.park && !/play|menu/.test(this.mode)) this.park.root.visible = false; if (this.mode === 'story') return this.story.step(dt); if (this.mode === 'abc') return this.abc.step(dt); if (this.mode === 'lab') return this.lab.step(dt);
     const me = this.me, playing = this.playing, L = this.life, here = this.focus.pos, cam = this.camera.position;
     if (this.watch && (this.keys.has('KeyW') || this.keys.has('KeyS') || this.stick.y)) this.stopWatching();
-    const P = this.powers, still = !!P?.still, run = still ? 0 : dt;
-    if (playing && !this.watch && !P?.busy) { this.movePlayer(dt); this.playerNeeds(dt); }
+    const P = this.powers, tour = this.tour?.shot, still = !!P?.still, run = still ? 0 : dt;
+    if (playing && !this.watch && !P?.busy && !tour) { this.movePlayer(dt); this.playerNeeds(dt); }
     else if (P?.busy) { me.speed = 0; me.turn = 0; this.place(me, 1); }
     else { me.speed = 0; me.turn = 0; if (me.air && !me.spec.flies) me.air = false; me.flap = .3; this.place(me, 1); }
     me.animate(dt);
@@ -469,9 +485,9 @@ class World {
     if (this.watch?.dead && (this.lostAt += dt) > 6) { const k = this.watch.key; this.watch = null; this.watchNext(this.life.count(k) ? k : undefined); }
     if ((this.hudWait = (this.hudWait || 0) - dt) < 0) { this.hudWait = .2; if (playing) this.liveHud(); }
     if ((this.bookWait = (this.bookWait || 0) - dt) < 0) { this.bookWait = .5; this.journal.draw(); }
-    if (P) P.step(dt); this.moveCamera(dt); if (P) P.camera(dt);
+    if (P) P.step(dt); this.moveCamera(dt); if (P) P.camera(dt); if (tour) this.tour.step(dt);
     if (this.park) this.park.step(dt); else if (playing && !this.parkSoon && Math.hypot(here.x - PARK.x, here.z - PARK.z) < 190) this.loadPark().catch(() => {});
-    this.sky.update(run, this.camera, this.focus.pos, this.park?.was || P?.busy ? 0 : this.pace); // the evening stays while you are in the park
+    this.sky.update(run, this.camera, this.tour?.shot?.at || this.focus.pos, this.park?.was || P?.busy || this.tour?.shot ? 0 : this.pace); // the evening stays while you are in the park
     this.plants.update(this.camera.position.x, this.camera.position.z);
     if (L.rain < .3) this.sound.ambience(dt, this.sky.day);
     if ((this.mapWait -= dt) < 0) { this.mapWait = .1; if (playing) this.drawMinimap(); }
@@ -551,7 +567,7 @@ class World {
       this.step(clamp(real, .001, .05));
       this.draw();
       // Draw fewer pixels on slow machines.
-      if (real < .5 && ++frames > 40) { slow = lerp(slow || real, real, .04); if (slow > .03 && (this.lowRes || 1) > .55) { this.lowRes = (this.lowRes || 1) * .85; slow = 0; frames = 0; this.resize(); } }
+      if (real < .5 && ++frames > 40) { slow = lerp(slow || real, real, .04); if (slow > .03) { const q = this.lowRes || 1; slow = 0; frames = 0; if (q > .75) this.lowRes = q * .85; else if (!this.movie.easier() && q > .55) this.lowRes = q * .85; this.resize(); } }
     });
   }
 }

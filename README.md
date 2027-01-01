@@ -63,6 +63,7 @@ Then open <http://localhost:8000>.
 - `src/dinos.js`: animal shapes, colours, speeds (`SPECIES`) and animation
 - `src/terrain.js`: island shape, sea and lava
 - `src/plants.js`: trees, ferns, grass and rocks (`KINDS`)
+- `src/look.js`: the movie look, ten effects with switches (menu → Graphics): displacement map (`makeCliff` in `src/terrain.js`), clearcoat, ambient occlusion, HDRI sky, wet ground, planar reflection, particles (`src/spray.js`), volumetric fog, depth of field, colour grading. "Fast" skips all of it. `src/tour.js` shows them one by one. Sky and rock pictures are in `look/` (see `look/CREDITS.md`)
 - `src/sky.js`, `src/sound.js`: day and night, volcano smoke, sound
 - `lib/`: Three.js r180 (MIT licence)
 - `mobile/`: Dino World 2D, a side-view version for phones. Linked from the 3D menu

@@ -278,7 +278,8 @@ function buildSpecies(key) {
 }
 
 const cache = {};
-const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide });
+// A clear coat over the colour makes the skin shine, most of all when it is wet (look.js sets how much).
+export const skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide, clearcoat: 0, clearcoatRoughness: .3 });
 
 export class Dino {
   constructor(key, size = 1) {

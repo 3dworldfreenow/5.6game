@@ -20,7 +20,7 @@ export class Tray {
     const c = this.c = document.createElement('canvas'); c.width = CW; c.height = CH; this.x = c.getContext('2d'); this.map = new THREE.CanvasTexture(c); this.u = { uH: { value: this.map }, uPx: { value: new THREE.Vector2(1 / CW, 1 / CH) }, uGold: { value: 0 } };
     const m = new THREE.MeshStandardMaterial({ map: picture('sand'), color: '#fff0d0', roughness: 1 }); m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.u); s.fragmentShader = 'uniform sampler2D uH;uniform vec2 uPx;uniform float uGold;float hh(vec2 p){vec3 c=texture2D(uH,p).rgb;return .52+(c.b-.5)*.22+c.g*.17*(1.-c.r)-c.r*.42;}\n' + s.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\nfloat h0=hh(vMapUv);diffuseColor.rgb*=mix(.42,1.,smoothstep(.12,.52,h0))+max(0.,h0-.52)*.7;diffuseColor.rgb*=1.25;float dp=smoothstep(.3,.14,h0);')
+        .replace('#include <map_fragment>', '#include <map_fragment>\nfloat h0=hh(vMapUv);diffuseColor.rgb*=mix(.3,1.,smoothstep(.27,.5,h0))+max(0.,h0-.52)*.7;diffuseColor.rgb*=1.25;float dp=smoothstep(.3,.14,h0);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 e=uPx*1.6;vec2 gr=vec2(hh(vMapUv+vec2(e.x,0.))-hh(vMapUv-vec2(e.x,0.)),hh(vMapUv+vec2(0.,e.y))-hh(vMapUv-vec2(0.,e.y)));normal=normalize(normal-vec3(gr*2.6,0.));')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=dp*uGold*vec3(1.,.62,.12);');
     }; this.sand = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); this.sand.receiveShadow = true; this.lean.add(this.sand);

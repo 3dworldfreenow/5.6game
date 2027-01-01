@@ -20,6 +20,10 @@ export class Sky {
     this.shared = {
       uTime: { value: 0 }, uSee: { value: new THREE.Vector2() }, uMow: { value: new THREE.Vector3(0, 0, -9) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uDay: { value: 1 }, uFog: { value: .0017 },
+      // Sky photos (look.js). uMix: day or sunset picture, how much of it, storm picture. uSunAt: where the real sun stands, and its height.
+      uPhoto: { value: 0 }, uMix: { value: new THREE.Vector3() }, uSunAt: { value: new THREE.Vector3(1, 0, 0) }, uSkyDay: { value: null }, uSkySet: { value: null }, uSkyStorm: { value: null }, uEnv: { value: 0 }, uSoil: { value: new THREE.Color() },
+      // Wet ground, puddles, the mirror picture and the rock photo (terrain.js, plants.js).
+      uWet: { value: 0 }, uPool: { value: 0 }, uRain: { value: 0 }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uMirrorW: { value: 0 }, uRock: { value: null }, uRockH: { value: null }, uRockOn: { value: 0 }, uFoot: { value: new THREE.Vector3(0, 0, 1) },
     };
     this.rain = 0; this.flash = 0;
     this.time = .3; // 0 = midnight, .25 = sunrise, .5 = noon, .75 = sunset
@@ -28,10 +32,13 @@ export class Sky {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, uniforms: this.shared,
       vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform vec3 uSunDir,uSunColor,uHorizon,uZenith;uniform float uDay,uTime;varying vec3 vD;
+      fragmentShader: `uniform vec3 uSunDir,uSunColor,uHorizon,uZenith,uMix,uSunAt,uSoil;uniform float uDay,uTime,uPhoto,uEnv;uniform sampler2D uSkyDay,uSkySet,uSkyStorm;varying vec3 vD;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
+      // A photo of a real sky, turned and stretched so that its sun stands where the game's sun is. a: height now, b: height in the photo.
+      vec3 shot(sampler2D t,float az,float el,float a,float b){float k=el<a?el*b/a:b+(el-a)*(1.5708-b)/(1.5708-a);
+        vec3 e=texture2D(t,vec2(.5+az/6.28319,(clamp(k,-.08,1.56)+.0873)/1.6581)).rgb+(h(gl_FragCoord.xy*.37+uTime)-.5)/255.;e=min(e*e,.9);return e/(1.-e);}
       void main(){vec3 d=normalize(vD);float s=max(dot(d,uSunDir),0.);
         vec3 c=mix(uHorizon,uZenith,pow(smoothstep(-.02,.75,d.y),.7));
         c+=uSunColor*(pow(s,9.)*.22+pow(s,90.)*.35)*(.25+.75*uDay);
@@ -40,6 +47,10 @@ export class Sky {
         if(d.y>0.){vec2 g=floor(d.xz/(d.y+.4)*190.);c+=step(.9965,h(g))*(1.-uDay)*(.4+.6*h(g+3.))*smoothstep(.02,.2,d.y);
           float k=smoothstep(.48,.78,fbm(q*.55+uTime*.006))*smoothstep(.03,.28,d.y);
           c=mix(c,mix(uHorizon,vec3(1.),.55)*(.16+.9*uDay)+uSunColor*pow(s,6.)*.3,k*.8);disc*=1.-k*.7;}
+        if(uPhoto>0.){float el=asin(clamp(d.y,-1.,1.)),az=atan(d.z,d.x)-atan(uSunAt.y,uSunAt.x),up=uPhoto*smoothstep(-.01,mix(.34,.09,max(uMix.x,uMix.z)),d.y);
+          if(uMix.y>0.){vec3 p=vec3(0.);if(uMix.x>0.)p+=uMix.x*shot(uSkyDay,az,el,clamp(uSunAt.z,.5,1.2),.836);if(uMix.x<1.)p+=(1.-uMix.x)*shot(uSkySet,az,el,clamp(uSunAt.z,.05,.35),.037);c=mix(c,p,up*uMix.y);}
+          if(uMix.z>0.)c=mix(c,shot(uSkyStorm,az,el,.4,.4)*mix(vec3(.05,.075,.13),vec3(1.05),uDay),up*uMix.z);disc*=1.-uMix.z;}
+        if(uEnv>0.){disc=0.;if(d.y<0.)c=mix(uHorizon,uSoil,smoothstep(0.,-.2,d.y));}
         c+=uSunColor*disc*mix(1.2,4.,uDay);
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -88,7 +99,8 @@ export class Sky {
     const mix = k => NIGHT[k].clone().lerp(DAY[k], day).lerp(DUSK[k], dusk * .85);
     const dir = u.uSunDir.value.set(Math.cos(a), up, .45).normalize();
     if (up < -.06) dir.set(-Math.cos(a), -up, -.45).normalize(); // the moon takes over
-    u.uZenith.value.copy(mix('zenith')); u.uHorizon.value.copy(mix('horizon')); u.uSunColor.value.copy(mix('sun')); u.uDay.value = day;
+    u.uSunAt.value.set(Math.cos(a), .45, Math.asin(clamp(up / Math.hypot(1, .45), 0, 1))); u.uMix.value.set(smooth(.16, .48, up), smooth(-.24, -.02, up), this.rain); u.uSoil.value.copy(mix('soil')).multiplyScalar(.12 + .5 * day);
+    this.dusk = dusk; u.uZenith.value.copy(mix('zenith')); u.uHorizon.value.copy(mix('horizon')); u.uSunColor.value.copy(mix('sun')); u.uDay.value = day;
     this.day = day;
     // Rain clouds grey the sky; lightning lights it for a moment.
     const wet = this.rain, grey = C('#66757c').multiplyScalar(.12 + .88 * day);
@@ -98,7 +110,7 @@ export class Sky {
     this.scene.fog.color.copy(u.uHorizon.value);
     this.sun.color.copy(u.uSunColor.value);
     this.sun.intensity = lerp(1.1, 3.6, day) * smooth(-.02, .12, Math.max(dir.y, .02) + .02) * (Math.abs(up + .06) < .04 ? .6 : 1) + this.flash * 2;
-    this.hemi.color.copy(mix('hemi')); this.hemi.groundColor.copy(mix('soil')); this.hemi.intensity = lerp(1.1, 1.7, day) + this.flash * 3;
+    this.hemi.color.copy(mix('hemi')); this.hemi.groundColor.copy(mix('soil')); this.hemi.intensity = lerp(1.1, 1.7, day) * (1 - .62 * (this.ibl || 0)) + this.flash * 3; // the sky photo gives the rest of the light
     const reach = this.reach || 60, cam = this.sun.shadow.camera;
     if (cam.right !== reach) { cam.left = cam.bottom = -reach; cam.right = cam.top = reach; cam.near = 1; cam.far = 420; cam.updateProjectionMatrix(); }
     const step = reach * 2 / this.sun.shadow.mapSize.x * 8; // whole steps keep shadow edges from crawling

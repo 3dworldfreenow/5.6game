@@ -105,7 +105,7 @@ export class Life {
   makeProps() {
     const scene = this.world.scene;
     this.patch = new THREE.InstancedMesh(fernShape(), this.plants.low, 2600);
-    this.bloom = new THREE.InstancedMesh(flowerShape(), this.plants.low, 1300);
+    this.bloom = new THREE.InstancedMesh(flowerShape(), this.plants.low, 1300); this.patch.layers.set(1); this.bloom.layers.set(1);
     for (const m of [this.patch, this.bloom]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color('#fff')); scene.add(m); }
     const egg = new THREE.SphereGeometry(.42, 14, 10).scale(1, 1.35, 1), shell = new THREE.MeshStandardMaterial({ color: '#efe2c0', roughness: .6 });
     const twig = new THREE.MeshStandardMaterial({ color: '#8a6238', roughness: 1 }), ring = new THREE.TorusGeometry(1.35, .3, 6, 18).rotateX(Math.PI / 2);
