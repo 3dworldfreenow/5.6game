@@ -1,0 +1,53 @@
+# DotMind AI
+
+A 30-day project to build a tiny (5–20 MB) text-to-pixel-movie model in PyTorch that runs offline.
+
+**Status:** the dataset and the text-to-picture model code are done. The full GPU training and the motion layers come next.
+
+![Random training clips](previews/train.gif)
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python scripts/make_dataset.py     # writes data/*.npz and previews/*.gif
+python -m pytest -q
+python scripts/train_images.py --overfit 32 --steps 400   # bug check, works on a CPU
+python scripts/train_images.py                            # full training, use a GPU
+python scripts/draw.py "a red star" "blue fish"
+```
+
+Open in Colab: [dataset](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/01_dataset.ipynb) · [training](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/02_train_images.ipynb)
+
+## Data
+
+Each clip is 8 frames of 16×16 palette indices, showing one sprite.
+
+- 8 colours × 8 shapes × 6 motions = 384 combinations, each slow or fast
+- Every clip has 3 captions; about half of the captions mention the speed
+
+| Split | Clips | Contents |
+|---|---|---|
+| train | 20,000 | 336 combinations |
+| val | 1,000 | The same combinations, different clips |
+| heldout | 1,000 | 48 combinations that training never shows |
+
+Training sees every colour+shape, colour+motion and shape+motion pair, so `heldout`
+tests whether the model can combine ideas it already knows.
+
+## Model
+
+4.4M parameters, 8.9 MB in fp16. A 2-layer transformer reads the caption, and a U-Net
+turns noise into a 16×16 picture, trained with flow matching. Pictures are scored exactly
+by matching them against the known sprites (`dotmind/score.py`).
+
+## Layout
+
+- `dotmind/sprites.py`: palette and sprites
+- `dotmind/generate.py`: motions, captions, splits
+- `dotmind/tokenizer.py`: word-level vocabulary
+- `dotmind/data.py`: PyTorch dataset and palette conversion
+- `dotmind/preview.py`: GIF export
+- `dotmind/model.py`: text encoder and U-Net
+- `dotmind/flow.py`: training loss and sampler
+- `dotmind/score.py`: colour and shape accuracy

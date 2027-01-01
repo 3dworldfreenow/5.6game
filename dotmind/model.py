@@ -1,0 +1,121 @@
+"""Text encoder and U-Net. Input and output are RGB frames shaped (B, 3, 16, 16)."""
+import math
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from .tokenizer import MAX_LEN, PAD, VOCAB
+
+
+class TextEncoder(nn.Module):
+    """Turns tokens into one vector per word, plus a start vector that sums up the caption."""
+
+    def __init__(self, dim=128, layers=2, heads=4):
+        super().__init__()
+        self.embed = nn.Embedding(len(VOCAB), dim)
+        self.start = nn.Parameter(torch.randn(1, 1, dim) * 0.02)
+        self.position = nn.Parameter(torch.randn(1, MAX_LEN + 1, dim) * 0.02)
+        layer = nn.TransformerEncoderLayer(dim, heads, 4 * dim, 0.0, "gelu",
+                                           batch_first=True, norm_first=True)
+        self.layers = nn.TransformerEncoder(layer, layers, nn.LayerNorm(dim),
+                                            enable_nested_tensor=False)
+
+    def forward(self, tokens):
+        x = torch.cat([self.start.expand(len(tokens), -1, -1), self.embed(tokens)], 1)
+        # The start vector is never masked, so an empty caption still works.
+        mask = F.pad(tokens == PAD, (1, 0), value=False)
+        return self.layers(x + self.position, src_key_padding_mask=mask), mask
+
+
+class ResBlock(nn.Module):
+    """Two convolutions, scaled and shifted by the time and caption vector."""
+
+    def __init__(self, cin, cout, cond):
+        super().__init__()
+        self.norm1, self.conv1 = nn.GroupNorm(8, cin), nn.Conv2d(cin, cout, 3, padding=1)
+        self.norm2, self.conv2 = nn.GroupNorm(8, cout), nn.Conv2d(cout, cout, 3, padding=1)
+        self.cond = nn.Linear(cond, 2 * cout)
+        self.skip = nn.Conv2d(cin, cout, 1) if cin != cout else nn.Identity()
+        nn.init.zeros_(self.conv2.weight)
+        nn.init.zeros_(self.conv2.bias)
+
+    def forward(self, x, cond):
+        h = self.conv1(F.silu(self.norm1(x)))
+        scale, shift = self.cond(cond)[:, :, None, None].chunk(2, 1)
+        h = self.conv2(F.silu(self.norm2(h) * (1 + scale) + shift))
+        return self.skip(x) + h
+
+
+class AttentionBlock(nn.Module):
+    """Pixels look at each other, then at the words."""
+
+    def __init__(self, dim, text, heads=4):
+        super().__init__()
+        self.norm1, self.norm2, self.norm3 = (nn.LayerNorm(dim) for _ in range(3))
+        self.pixels = nn.MultiheadAttention(dim, heads, batch_first=True)
+        self.words = nn.MultiheadAttention(dim, heads, kdim=text, vdim=text, batch_first=True)
+        self.mlp = nn.Sequential(nn.Linear(dim, 2 * dim), nn.GELU(), nn.Linear(2 * dim, dim))
+
+    def forward(self, x, text, mask):
+        b, c, h, w = x.shape
+        y = x.flatten(2).transpose(1, 2)
+        n = self.norm1(y)
+        y = y + self.pixels(n, n, n, need_weights=False)[0]
+        y = y + self.words(self.norm2(y), text, text, key_padding_mask=mask, need_weights=False)[0]
+        y = y + self.mlp(self.norm3(y))
+        return y.transpose(1, 2).reshape(b, c, h, w)
+
+
+class Stage(nn.Module):
+    def __init__(self, cin, cout, cond, text, attention):
+        super().__init__()
+        self.res = ResBlock(cin, cout, cond)
+        self.attn = AttentionBlock(cout, text) if attention else None
+
+    def forward(self, x, cond, text, mask):
+        x = self.res(x, cond)
+        return self.attn(x, text, mask) if self.attn else x
+
+
+class DotMind(nn.Module):
+    """Predicts the velocity that carries noise (t=0) to a picture (t=1)."""
+
+    def __init__(self, widths=(64, 128, 192), text=128, cond=256, size=16):
+        super().__init__()
+        self.config = dict(widths=tuple(widths), text=text, cond=cond, size=size)
+        self.text = TextEncoder(text)
+        self.time = nn.Sequential(nn.Linear(64, cond), nn.SiLU(), nn.Linear(cond, cond))
+        self.summary = nn.Linear(text, cond)
+        a, b, c = widths
+        args = (cond, text)
+        self.inp = nn.Conv2d(3, a, 3, padding=1)
+        self.position = nn.Parameter(torch.zeros(1, a, size, size))
+        self.down1 = Stage(a, a, *args, False)
+        self.down2 = Stage(a, b, *args, True)
+        self.mid = nn.ModuleList([Stage(b, c, *args, True), Stage(c, c, *args, True)])
+        self.up2 = Stage(c + b, b, *args, True)
+        self.up1 = Stage(b + a, a, *args, False)
+        self.out = nn.Sequential(nn.GroupNorm(8, a), nn.SiLU(), nn.Conv2d(a, 3, 3, padding=1))
+        nn.init.zeros_(self.out[-1].weight)
+        nn.init.zeros_(self.out[-1].bias)
+
+    def forward(self, x, t, tokens):
+        text, mask = self.text(tokens)
+        freq = torch.exp(torch.linspace(0, math.log(1000), 32, device=x.device))
+        angle = t[:, None] * freq
+        cond = F.silu(self.time(torch.cat([angle.sin(), angle.cos()], 1)) + self.summary(text[:, 0]))
+        rest = (cond, text, mask)
+        h1 = self.down1(self.inp(x) + self.position, *rest)
+        h2 = self.down2(F.avg_pool2d(h1, 2), *rest)
+        h = F.avg_pool2d(h2, 2)
+        for stage in self.mid:
+            h = stage(h, *rest)
+        h = self.up2(torch.cat([F.interpolate(h, scale_factor=2.0), h2], 1), *rest)
+        h = self.up1(torch.cat([F.interpolate(h, scale_factor=2.0), h1], 1), *rest)
+        return self.out(h)
+
+
+def size_mb(model, bytes_each=2):
+    """Size on disk in MB; 2 bytes per number means fp16."""
+    return sum(p.numel() for p in model.parameters()) * bytes_each / 1e6
