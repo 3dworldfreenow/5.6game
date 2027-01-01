@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DotMind people</title>
+<meta name="claude:search" content="A full-screen pixel art toy for phones. Type a sentence such as a person in a red shirt is dancing, and a pixel person with that hair and those clothes acts it out in a sunny landscape. Tapping the picture hides the controls for a full-screen view. Buttons choose walking, waving, jumping, dancing or standing. Similar to a character creator or sprite animation player.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:#86d0e6;color:#14303b;font:17px/1.35 "Pixelify Sans",ui-rounded,system-ui,sans-serif;overflow:hidden;position:relative}
+canvas{position:absolute;inset:0;image-rendering:pixelated;touch-action:manipulation}
+header{position:absolute;top:0;left:0;right:0;padding:14px 16px;pointer-events:none}
+body.full header,body.full form{display:none}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;font-size:15px}
+form{position:absolute;left:0;right:0;bottom:0;background:#14303b;color:#fff;padding:12px 16px 16px}
+form>*{max-width:640px;margin-inline:auto}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button,input{font:inherit;border:0;border-radius:0;min-height:44px}
+button{background:#2c5261;color:#fff;cursor:pointer;padding:0 8px}
+button[aria-pressed=true]{background:#fff;color:#14303b}
+.say{display:flex;gap:8px;margin-top:10px}
+input{flex:1;padding:0 12px;background:#fff;color:#14303b}
+#go{background:#ff5d4d;color:#14303b;font-weight:700;padding:0 18px}
+:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
+#note{margin:8px auto 0;font-size:15px;min-height:20px}
+@media(max-height:480px){header p{display:none}.acts{grid-template-columns:repeat(6,minmax(0,1fr))}#note{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Pixel person"></canvas>
+<header><h1>DotMind people</h1><p>Drawn by code. The AI learns people next.<br>Tap the picture for full screen.</p></header>
+<form id="f">
+  <div class="acts" id="acts"></div>
+  <div class="say">
+    <input id="text" aria-label="Describe the person" autocomplete="off" maxlength="120" enterkeyhint="go">
+    <button id="go">Play</button>
+  </div>
+  <div class="say"><button type="button" id="rand" style="flex:1">Surprise me</button></div>
+  <p id="note" role="status"></p>
+</form>
+<script>
+{
+// Poses from dotmind/human.py: runs of s shirt, t trousers, k skin, h hair, d dark, o shoe.
+const POSES = {"right-short": "77.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s3k1s28.1t2k29.4t28.4t28.4t28.4t28.4t28.4t28.4o28.4o28.4o28.4o154.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s2k2s27.3k2s27.2k3s27.2k3s26.3k3s26.2k4s1k25.2k4s1k25.2k3t2k26.5t27.6t25.8t24.8t24.3t2.3t23.4t2.3t23.4t2.4o22.3t3.4o22.4o28.4o189.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.3k2s27.2k3s27.2k3s26.3k3s25.3k4s1k24.2k5s2k23.2k5s3k22.2k1.3t2.2k24.5t26.7t24.9t23.4t1.4t22.4t3.4t20.5t3.5t19.4t5.4t19.4o6.4o18.4o6.4o149.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s2k2s27.3k2s27.2k3s27.2k3s26.3k3s26.2k4s1k25.2k4s1k25.2k3t2k27.4t28.4t28.5t26.6t24.8t24.9t23.4o1.4t23.4o2.3t29.4o28.4o151.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s28.2k1t29.4t28.4t28.4t28.4t28.4t28.4t28.3t1o28.3t1o28.4o28.4o154.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s2k2s27.1s3k1s27.2s2k1s27.2s2k1s26.1k2s3k26.1k3s3k25.1k4s2k25.2k3t2k26.5t27.6t25.8t24.8t24.3t2.3t23.4t2.3t23.4t2.4o22.3t3.4o22.4o28.4o189.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s3k1s27.2s2k1s27.2s2k1s26.1k2s3k25.2k3s3k24.2k4s3k23.2k5s3k22.2k1.3t2.2k24.5t26.7t24.9t23.4t1.4t22.4t3.4t20.5t3.5t19.4t5.4t19.4o6.4o18.4o6.4o149.6h25.8h24.8h24.3h5k24.6k1d1k24.6k1d2k23.8k24.8k26.5s27.1s2k2s27.1s2k2s27.1s3k1s27.2s2k1s27.2s2k1s26.1k2s3k26.1k3s3k25.1k4s2k25.2k3t2k27.4t28.4t28.5t26.6t24.8t24.9t23.4o1.4t23.4o2.3t29.4o28.4o74.", "right-long": "77.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s3k1s28.1t2k29.4t28.4t28.4t28.4t28.4t28.4t28.4o28.4o28.4o28.4o154.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s2k2s27.3k2s27.2k3s27.2k3s26.3k3s26.2k4s1k25.2k4s1k25.2k3t2k26.5t27.6t25.8t24.8t24.3t2.3t23.4t2.3t23.4t2.4o22.3t3.4o22.4o28.4o189.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.3k2s27.2k3s27.2k3s26.3k3s25.3k4s1k24.2k5s2k23.2k5s3k22.2k1.3t2.2k24.5t26.7t24.9t23.4t1.4t22.4t3.4t20.5t3.5t19.4t5.4t19.4o6.4o18.4o6.4o149.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s2k2s27.3k2s27.2k3s27.2k3s26.3k3s26.2k4s1k25.2k4s1k25.2k3t2k27.4t28.4t28.5t26.6t24.8t24.9t23.4o1.4t23.4o2.3t29.4o28.4o151.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s27.1s2k2s28.2k1t29.4t28.4t28.4t28.4t28.4t28.4t28.3t1o28.3t1o28.4o28.4o154.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s2k2s27.1s3k1s27.2s2k1s27.2s2k1s26.1k2s3k26.1k3s3k25.1k4s2k25.2k3t2k26.5t27.6t25.8t24.8t24.3t2.3t23.4t2.3t23.4t2.4o22.3t3.4o22.4o28.4o189.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s3k1s27.2s2k1s27.2s2k1s26.1k2s3k25.2k3s3k24.2k4s3k23.2k5s3k22.2k1.3t2.2k24.5t26.7t24.9t23.4t1.4t22.4t3.4t20.5t3.5t19.4t5.4t19.4o6.4o18.4o6.4o149.6h25.8h24.8h24.3h5k24.3h3k1d1k24.3h3k1d2k23.3h5k24.3h5k24.3h4s25.3h2k2s27.1s2k2s27.1s3k1s27.2s2k1s27.2s2k1s26.1k2s3k26.1k3s3k25.1k4s2k25.2k3t2k27.4t28.4t28.5t26.6t24.8t24.9t23.4o1.4t23.4o2.3t29.4o28.4o74.", "wave-short": "109.6h25.8h24.8h4.2k18.1h6k1h4.2k18.2k1d2k1d2k4.2k18.2k1d2k1d2k4.2k18.8k3.3k18.3k2d3k3.2k19.3s2k3s2.1s2k18.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h6.2k16.1h6k1h6.2k16.2k1d2k1d2k5.3k16.2k1d2k1d2k5.2k17.8k4.3k17.3k2d3k4.2k18.3s2k3s2.1s3k17.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h4.2k18.1h6k1h4.2k18.2k1d2k1d2k4.2k18.2k1d2k1d2k4.2k18.8k3.3k18.3k2d3k3.2k19.3s2k3s2.1s2k18.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h2.2k20.1h6k1h2.2k20.2k1d2k1d2k2.2k20.2k1d2k1d2k2.2k20.8k2.2k20.3k2d3k2.3k19.3s2k3s2.1s2k18.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h4.2k18.1h6k1h4.2k18.2k1d2k1d2k4.2k18.2k1d2k1d2k4.2k18.8k3.3k18.3k2d3k3.2k19.3s2k3s2.1s2k18.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h6.2k16.1h6k1h6.2k16.2k1d2k1d2k5.3k16.2k1d2k1d2k5.2k17.8k4.3k17.3k2d3k4.2k18.3s2k3s2.1s3k17.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h4.2k18.1h6k1h4.2k18.2k1d2k1d2k4.2k18.2k1d2k1d2k4.2k18.8k3.3k18.3k2d3k3.2k19.3s2k3s2.1s2k18.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h2.2k20.1h6k1h2.2k20.2k1d2k1d2k2.2k20.2k1d2k1d2k2.2k20.8k2.2k20.3k2d3k2.3k19.3s2k3s2.1s2k18.12s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o76.", "wave-long": "109.6h25.8h24.8h4.2k18.1h6k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h6k1h3.3k18.1h2k2d2k1h3.2k19.1h2s2k2s1h2.1s2k18.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h6.2k16.1h6k1h6.2k16.1h1k1d2k1d1k1h5.3k16.1h1k1d2k1d1k1h5.2k17.1h6k1h4.3k17.1h2k2d2k1h4.2k18.1h2s2k2s1h2.1s3k17.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h4.2k18.1h6k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h6k1h3.3k18.1h2k2d2k1h3.2k19.1h2s2k2s1h2.1s2k18.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h2.2k20.1h6k1h2.2k20.1h1k1d2k1d1k1h2.2k20.1h1k1d2k1d1k1h2.2k20.1h6k1h2.2k20.1h2k2d2k1h2.3k19.1h2s2k2s1h2.1s2k18.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h4.2k18.1h6k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h6k1h3.3k18.1h2k2d2k1h3.2k19.1h2s2k2s1h2.1s2k18.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h6.2k16.1h6k1h6.2k16.1h1k1d2k1d1k1h5.3k16.1h1k1d2k1d1k1h5.2k17.1h6k1h4.3k17.1h2k2d2k1h4.2k18.1h2s2k2s1h2.1s3k17.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h4.2k18.1h6k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h1k1d2k1d1k1h4.2k18.1h6k1h3.3k18.1h2k2d2k1h3.2k19.1h2s2k2s1h2.1s2k18.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h2.2k20.1h6k1h2.2k20.1h1k1d2k1d1k1h2.2k20.1h1k1d2k1d1k1h2.2k20.1h6k1h2.2k20.1h2k2d2k1h2.3k19.1h2s2k2s1h2.1s2k18.1s1h6s1h3s2k18.12s19.10s22.10s22.2k8s22.2k8s21.3k8s21.2k1.8s21.2k1.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o76.", "jump-short": "109.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o121.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s22.12s17.4k10s4k14.4k1.8s1.4k19.8s24.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o153.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k19.2k3.3k2d3k3.2k14.4k1.3s2k3s1.4k15.3k10s3k18.12s22.8s24.8s24.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o217.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s22.12s17.4k10s4k14.4k1.8s1.4k19.8s24.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o249.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o217.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o249.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k18.4t2.4t21.5t2.5t20.4t4.4t20.5t2.5t21.4t2.4t23.3o2.3o24.3o2.3o217.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o76.", "jump-long": "109.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o121.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h22.2s1h6s1h2s17.4k10s4k14.4k1.8s1.4k19.8s24.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o153.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h19.2k3.1h2k2d2k1h3.2k14.4k1.1h2s2k2s1h1.4k15.3k1s1h6s1h1s3k18.12s22.8s24.8s24.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o217.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h22.2s1h6s1h2s17.4k10s4k14.4k1.8s1.4k19.8s24.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o249.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o217.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o249.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k18.4t2.4t21.5t2.5t20.4t4.4t20.5t2.5t21.4t2.4t23.3o2.3o24.3o2.3o217.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s21.12s20.12s20.12s19.2k10s2k17.3k1.8s1.3k16.2k2.8s2.2k15.3k2.8s2.3k14.2k3.3t2.3t3.2k19.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o76.", "dance-short": "109.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s18.2k3.10s3.2k12.3k14s3k13.3k12s3k15.2k2.8s2.2k20.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o218.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k3.2k19.8k3.2k19.3k2d3k2.3k19.3s2k3s2.2k19.10s1.2k16.13s3k15.2k12s2k15.3k3.8s1.2k14.3k4.8s17.2k5.8s24.8s24.8s23.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o219.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k2.2k20.2k1d2k1d2k2.2k20.8k1.3k20.3k2d3k1.2k21.3s2k3s1.2k19.11s2k17.12s3k15.2k3s1.8s2k15.3k1s3.8s2k15.2k5.8s16.3k5.8s16.2k6.8s24.8s22.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o218.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k3.2k19.8k3.2k19.3k2d3k2.3k19.3s2k3s2.2k19.10s1.2k16.13s3k15.2k12s2k15.3k3.8s1.2k14.3k4.8s17.2k5.8s24.8s24.8s23.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s18.2k3.10s3.2k12.3k14s3k13.3k12s3k15.2k2.8s2.2k20.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o216.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k19.2k3.2k1d2k1d2k19.2k3.8k19.3k2.3k2d3k20.2k2.3s2k3s20.2k1.10s19.3k13s17.2k12s2k16.2k1.8s3.3k18.8s4.3k17.8s5.2k17.8s24.8s25.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o215.6h25.8h24.8h24.1h6k1h20.2k2.2k1d2k1d2k20.2k2.2k1d2k1d2k20.3k1.8k21.2k1.3k2d3k21.2k1.3s2k3s21.2k11s19.3k12s18.2k8s1.3s2k16.2k8s3.1s3k17.8s5.2k17.8s5.3k16.8s6.2k16.8s26.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o216.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k19.2k3.2k1d2k1d2k19.2k3.8k19.3k2.3k2d3k20.2k2.3s2k3s20.2k1.10s19.3k13s17.2k12s2k16.2k1.8s3.3k18.8s4.3k17.8s5.2k17.8s24.8s25.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o76.", "dance-long": "109.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h18.2k3.1s1h6s1h1s3.2k12.3k14s3k13.3k12s3k15.2k2.8s2.2k20.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o218.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h3.2k19.1h6k1h3.2k19.1h2k2d2k1h2.3k19.1h2s2k2s1h2.2k19.1s1h6s1h1s1.2k16.13s3k15.2k12s2k15.3k3.8s1.2k14.3k4.8s17.2k5.8s24.8s24.8s23.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o219.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h2.2k20.1h1k1d2k1d1k1h2.2k20.1h6k1h1.3k20.1h2k2d2k1h1.2k21.1h2s2k2s1h1.2k19.2s1h6s1h1s2k17.12s3k15.2k3s1.8s2k15.3k1s3.8s2k15.2k5.8s16.3k5.8s16.2k6.8s24.8s22.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o218.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h3.2k19.1h6k1h3.2k19.1h2k2d2k1h2.3k19.1h2s2k2s1h2.2k19.1s1h6s1h1s1.2k16.13s3k15.2k12s2k15.3k3.8s1.2k14.3k4.8s17.2k5.8s24.8s24.8s23.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h18.2k3.1s1h6s1h1s3.2k12.3k14s3k13.3k12s3k15.2k2.8s2.2k20.8s24.8s24.8s24.8s24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o216.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h19.2k3.1h1k1d2k1d1k1h19.2k3.1h6k1h19.3k2.1h2k2d2k1h20.2k2.1h2s2k2s1h20.2k1.1s1h6s1h1s19.3k13s17.2k12s2k16.2k1.8s3.3k18.8s4.3k17.8s5.2k17.8s24.8s25.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o215.6h25.8h24.8h24.1h6k1h20.2k2.1h1k1d2k1d1k1h20.2k2.1h1k1d2k1d1k1h20.3k1.1h6k1h21.2k1.1h2k2d2k1h21.2k1.1h2s2k2s1h21.2k1s1h6s1h2s19.3k12s18.2k8s1.3s2k16.2k8s3.1s3k17.8s5.2k17.8s5.3k16.8s6.2k16.8s26.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o216.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h19.2k3.1h1k1d2k1d1k1h19.2k3.1h6k1h19.3k2.1h2k2d2k1h20.2k2.1h2s2k2s1h20.2k1.1s1h6s1h1s19.3k13s17.2k12s2k16.2k1.8s3.3k18.8s4.3k17.8s5.2k17.8s24.8s25.3t2.3t24.3t2.4t23.3t2.4t22.4t3.3t22.4t3.3t22.4t2.4t23.3t2.4t23.3o2.3o24.3o2.3o76.", "stand-short": "109.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.2k1d2k1d2k24.2k1d2k1d2k24.8k24.3k2d3k24.3s2k3s23.10s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o76.", "stand-long": "109.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o185.6h25.8h24.8h24.1h6k1h24.1h1k1d2k1d1k1h24.1h1k1d2k1d1k1h24.1h6k1h24.1h2k2d2k1h24.1h2s2k2s1h23.1s1h6s1h1s22.10s21.12s20.12s20.2k8s2k20.2k8s2k19.3k8s3k18.2k1.8s1.2k18.2k1.3t2.3t1.2k21.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3t2.3t24.3o2.3o24.3o2.3o76."};
+const SIZE = 32, FRAMES = 8;
+const COLORS = {"red": "#e62828", "green": "#28be46", "blue": "#3264f0", "yellow": "#fadc32", "purple": "#963cc8", "orange": "#fa8c1e", "pink": "#ff82be", "white": "#ffffff", "grey": "#787882", "brown": "#6e4123", "black": "#3c3c46"}, HAIR = {"black": "#3c3c46", "brown": "#6e4123", "blond": "#ecc86e", "ginger": "#c45424", "grey": "#787882"}, SKINS = ["#ffdbb9", "#e8b482", "#b0744a", "#70462e"];
+const ACTS = [['left', 'Walk left'], ['right', 'Walk right'], ['wave', 'Wave'], ['jump', 'Jump'], ['dance', 'Dance'], ['stand', 'Stand']];
+const DOING = {left: 'walking left', right: 'walking right', wave: 'waving', jump: 'jumping', dance: 'dancing', stand: 'standing still'};
+const VERBS = {wave: /\b(wav\w*|hello|hi)\b/, jump: /\b(jump\w*|hop\w*|bounc\w*)\b/, dance: /\bdanc\w*\b/, stand: /\b(stand\w*|still)\b/, left: /\bleft\b/, right: /\b(right|walk\w*|run\w*|going|moving)\b/};
+const KNOWN = new Set('a an the person man woman boy girl human someone with and in is are to up down of wearing has who very shirt tshirt top trousers pants jeans hair short long'.split(' '));
+const $ = i => document.getElementById(i), pick = a => a[Math.random() * a.length | 0];
+const canvas = $('c'), g = canvas.getContext('2d');
+
+const decode = s => s.replace(/(\d+)(.)/g, (_, n, c) => c.repeat(+n));
+const frames = {};
+for (const k in POSES) frames[k] = decode(POSES[k]);
+
+let who = {shirt: 'red', trousers: 'blue', hair: 'brown', style: 'long', skin: SKINS[1], act: 'dance'};
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, ground, x = 0, tick = 0;
+
+const sentence = w => `a person with ${w.style} ${w.hair} hair, ${/^[aeiou]/.test(w.shirt) ? 'an' : 'a'} ${w.shirt} shirt and ${w.trousers} trousers is ${DOING[w.act]}`;
+
+function read(text) {
+  const t = text.toLowerCase().replace(/gray/g, 'grey').replace(/t-shirt/g, 'shirt').replace(/blonde/g, 'blond');
+  const next = {...who}, get = re => (t.match(re) || [])[1];
+  const shirt = get(/(\w+) (?:shirt|tshirt|top)\b/), legs = get(/(\w+) (?:trousers|pants|jeans)\b/), hair = get(/(\w+) hair\b/), style = get(/\b(short|long)\b/);
+  if (COLORS[shirt]) next.shirt = shirt;
+  if (COLORS[legs]) next.trousers = legs;
+  if (HAIR[hair]) next.hair = hair;
+  if (style) next.style = style;
+  if (!shirt && !legs && !hair) { const c = (t.match(/[a-z]+/g) || []).find(w => COLORS[w]); if (c) next.shirt = c; }
+  for (const a in VERBS) if (VERBS[a].test(t)) { next.act = a; break; }
+  const odd = (t.match(/[a-z]+/g) || []).filter(w => !KNOWN.has(w) && !COLORS[w] && !HAIR[w] && !Object.values(VERBS).some(v => v.test(w)));
+  return [next, [...new Set(odd)]];
+}
+
+function show(next, note = '', keepText = false) {
+  who = next;
+  if (!keepText) $('text').value = sentence(who);
+  $('note').textContent = note;
+  canvas.setAttribute('aria-label', sentence(who));
+  for (const b of $('acts').children) b.setAttribute('aria-pressed', b.dataset.a === who.act);
+  if (who.act !== 'left' && who.act !== 'right') x = Math.round((W - SIZE) / 2);
+  draw();
+}
+
+function fit() {
+  const w = innerWidth, h = innerHeight, full = document.body.classList.contains('full'), free = h - (full ? Math.round(h * .12) : $('f').offsetHeight);
+  const px = Math.max(2, Math.floor(Math.min(w / 25, (free - (full ? 0 : 50)) / 36)));
+  W = Math.ceil(w / px); H = Math.ceil(h / px);
+  ground = Math.floor(free / px) - 3;
+  canvas.width = W; canvas.height = H;
+  canvas.style.width = W * px + 'px'; canvas.style.height = H * px + 'px';
+  x = Math.round((W - SIZE) / 2);
+  draw();
+}
+
+function scene() {
+  const box = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+  box('#86d0e6', 0, 0, W, H);
+  box('#b9e6ee', 0, ground - 16, W, 16);
+  const sx = W - 8;
+  box('#fff3b0', sx, 9, 5, 7); box('#fff3b0', sx - 1, 10, 7, 5);
+  for (const [cx, cy] of [[1, 12], [W * .55 | 0, 8]]) { box('#f4fbfc', cx, cy + 1, 8, 2); box('#f4fbfc', cx + 2, cy, 4, 1); }
+  for (let i = 0; i < W; i++) {
+    const far = Math.round(9 + 3 * Math.sin(i / 7) + 1.5 * Math.sin(i / 3)), near = Math.round(5 + 2 * Math.sin(i / 5 + 2));
+    box('#6fb3c0', i, ground - far, 1, far);
+    box('#4f93a0', i, ground - near, 1, near);
+  }
+  box('#f0c27b', 0, ground - 1, W, H);
+  box('#ffdc9c', 0, ground - 1, W, 1);
+  for (let i = 0; i < W; i += 5) box('#d9a55c', i + i % 3, ground + 1 + i % 2, 2, 1);
+}
+
+function draw() {
+  if (!W) return;
+  scene();
+  const flip = who.act === 'left', f = frames[(flip ? 'right' : who.act) + '-' + who.style];
+  const ink = {s: COLORS[who.shirt], t: COLORS[who.trousers], k: who.skin, h: HAIR[who.hair], d: '#28181c', o: '#5a3a2a'};
+  const at = (tick % FRAMES) * SIZE * SIZE, top = ground - 30;
+  g.fillStyle = '#c98f48'; g.fillRect(x + 10, ground, 12, 1);
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const c = f[at + i];
+    if (c === '.') continue;
+    const col = i % SIZE;
+    g.fillStyle = ink[c];
+    g.fillRect(x + (flip ? SIZE - 1 - col : col), top + (i / SIZE | 0), 1, 1);
+  }
+}
+
+function step() {
+  if (!playing) return;
+  tick++;
+  if (who.act === 'right' && ++x > W - 8) x = -24;
+  if (who.act === 'left' && --x < -24) x = W - 8;
+  draw();
+}
+
+$('acts').innerHTML = ACTS.map(([a, n]) => `<button type="button" id="act-${a}" data-a="${a}">${n}</button>`).join('');
+$('acts').onclick = e => { const a = e.target.dataset.a; if (a) { playing = true; show({...who, act: a}); } };
+$('rand').onclick = () => {
+  playing = true;
+  show({shirt: pick(Object.keys(COLORS)), trousers: pick(['blue', 'grey', 'green', 'white']), hair: pick(Object.keys(HAIR)), style: pick(['short', 'long']), skin: pick(SKINS), act: pick(ACTS)[0]});
+};
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const text = $('text').value, [next, odd] = read(text);
+  playing = true;
+  show(next, odd.length ? `I don't know: ${odd.slice(0, 4).join(', ')}` : '', text.trim() !== '');
+  $('text').blur();
+};
+canvas.onclick = () => { document.body.classList.toggle('full'); fit(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') { document.body.classList.remove('full'); fit(); } });
+addEventListener('resize', fit);
+const start = d => {
+  if (d?.who) who = d.who;
+  fit(); show(who);
+  if (d?.text != null) $('text').value = d.text;
+  setInterval(step, 130);
+};
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({who, text: $('text').value}));
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

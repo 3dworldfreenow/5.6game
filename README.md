@@ -43,6 +43,9 @@ tests whether the model can combine ideas it already knows.
 captions for shirt, trousers and hair. The model does not train on them yet: that needs
 the motion layers and the 32×32 step.
 
+`mobile/index.html` is a full-screen phone page that plays these people from a typed sentence.
+It is drawn by code, not by the model. Rebuild it with `python scripts/make_mobile.py`.
+
 ## Model
 
 4.4M parameters, 8.9 MB in fp16. A 2-layer transformer reads the caption, and a U-Net
