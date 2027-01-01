@@ -35,6 +35,14 @@ Each clip is 8 frames of 16×16 palette indices, showing one sprite.
 Training sees every colour+shape, colour+motion and shape+motion pair, so `heldout`
 tests whether the model can combine ideas it already knows.
 
+## People
+
+![People walking, waving, jumping and dancing](previews/humans.gif)
+
+`dotmind/human.py` draws full 32×32 people who walk, wave, jump, dance or stand, with
+captions for shirt, trousers and hair. The model does not train on them yet: that needs
+the motion layers and the 32×32 step.
+
 ## Model
 
 4.4M parameters, 8.9 MB in fp16. A 2-layer transformer reads the caption, and a U-Net
