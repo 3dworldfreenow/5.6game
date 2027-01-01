@@ -58,7 +58,7 @@ if a.overfit:
 else:
     evals = {s: (t[:256, 0], l[:256]) for s in ("val", "heldout") for _, t, l in [load(s)]}
 
-model = DotMind().to(device)
+model = DotMind().to(device, memory_format=torch.channels_last)
 ema = copy.deepcopy(model).requires_grad_(False)
 opt = torch.optim.AdamW(model.parameters(), a.lr, weight_decay=0.01)
 start = 0
@@ -98,7 +98,8 @@ for step in range(start + 1, a.steps + 1):
     k = torch.randint(tokens.shape[1], (a.batch,), device=device)
     for group in opt.param_groups:  # warm up, then fall to zero
         group["lr"] = a.lr * min(step / 100, 1) * (1 - step / (a.steps + 1))
-    loss = flow_loss(model, to_rgb(frames[:, None])[:, :, 0], tokens[i, k])
+    with torch.autocast("cpu", torch.bfloat16, enabled=device == "cpu"):  # faster on recent CPUs
+        loss = flow_loss(model, to_rgb(frames[:, None])[:, :, 0], tokens[i, k])
     opt.zero_grad()
     loss.backward()
     torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
