@@ -2,7 +2,7 @@
 
 A 30-day project to build a tiny (5–20 MB) text-to-pixel-movie model in PyTorch that runs offline.
 
-**Status:** text-to-picture works: after 10,000 steps, 99% of test pictures have the right colour and a clean shape. Motion layers come next.
+**Status:** text-to-picture works: after 10,000 steps, 99% of test pictures have the right colour and a clean shape. The trained model is `weights/dotmind-sprites.pt`. The movie model is ready to train.
 
 ![Random training clips](previews/train.gif)
 
@@ -19,7 +19,7 @@ python scripts/draw.py "a red star" --each 1 --big 480    # also saves a 480x480
 python scripts/export.py                                  # small 9 MB model file
 ```
 
-Open in Colab: [dataset](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/01_dataset.ipynb) · [training](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/02_train_images.ipynb)
+Open in Colab: [dataset](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/01_dataset.ipynb) · [pictures](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/02_train_images.ipynb) · [movies](https://colab.research.google.com/github/3dworldfreenow/5.6game/blob/dotmind-ai/notebooks/03_train_movies.ipynb)
 
 ## Data
 
@@ -53,6 +53,9 @@ It is drawn by code, not by the model. Rebuild it with `python scripts/make_mobi
 4.4M parameters, 8.9 MB in fp16. A 2-layer transformer reads the caption, and a U-Net
 turns noise into a 16×16 picture, trained with flow matching. Pictures are scored exactly
 by matching them against the known sprites (`dotmind/score.py`).
+
+The movie model adds attention across the 8 frames after every stage (5.1M parameters,
+10.3 MB in fp16). It starts from the picture model and gives the same drawings until it learns to move.
 
 ## Layout
 

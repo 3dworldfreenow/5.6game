@@ -1,4 +1,4 @@
-"""Text encoder and U-Net. Input and output are RGB frames shaped (B, 3, 16, 16)."""
+"""Text encoder and U-Net for pictures (B, 3, H, W), and the same with motion for movies (B, 3, T, H, W)."""
 import math
 
 import torch
@@ -100,20 +100,95 @@ class DotMind(nn.Module):
         nn.init.zeros_(self.out[-1].weight)
         nn.init.zeros_(self.out[-1].bias)
 
-    def forward(self, x, t, tokens):
+    def run(self, name, stage, x, rest):
+        return stage(x, *rest)
+
+    def forward(self, x, t, tokens, frames=1):
         text, mask = self.text(tokens)
         freq = torch.exp(torch.linspace(0, math.log(1000), 32, device=x.device))
         angle = t[:, None] * freq
         cond = F.silu(self.time(torch.cat([angle.sin(), angle.cos()], 1)) + self.summary(text[:, 0]))
-        rest = (cond, text, mask)
-        h1 = self.down1(self.inp(x) + self.position, *rest)
-        h2 = self.down2(F.avg_pool2d(h1, 2), *rest)
+        rest = tuple(r.repeat_interleave(frames, 0) for r in (cond, text, mask))
+        h1 = self.run("down1", self.down1, self.inp(x) + self.position, rest)
+        h2 = self.run("down2", self.down2, F.avg_pool2d(h1, 2), rest)
         h = F.avg_pool2d(h2, 2)
-        for stage in self.mid:
-            h = stage(h, *rest)
-        h = self.up2(torch.cat([F.interpolate(h, scale_factor=2.0), h2], 1), *rest)
-        h = self.up1(torch.cat([F.interpolate(h, scale_factor=2.0), h1], 1), *rest)
+        for i, stage in enumerate(self.mid):
+            h = self.run(f"mid{i}", stage, h, rest)
+        h = self.run("up2", self.up2, torch.cat([F.interpolate(h, scale_factor=2.0), h2], 1), rest)
+        h = self.run("up1", self.up1, torch.cat([F.interpolate(h, scale_factor=2.0), h1], 1), rest)
         return self.out(h)
+
+
+def frame_code(frames, dim):
+    """A fixed wave pattern that tells every frame its place in the movie."""
+    t = torch.arange(frames)[:, None] / frames * math.pi
+    k = torch.arange(1, dim // 2 + 1) % frames + 1
+    return torch.cat([(t * k).sin(), (t * k).cos()], 1)
+
+
+class MotionBlock(nn.Module):
+    """Frames look at each other. Starts as a no-op, so picture skills are kept.
+
+    joint=True compares every spot in every frame, which lets a sprite be followed as it
+    moves. It is only affordable on the smallest grid; elsewhere a spot sees itself over time.
+    """
+
+    def __init__(self, dim, frames, joint, heads=4):
+        super().__init__()
+        self.frames, self.joint = frames, joint
+        self.norm = nn.LayerNorm(dim)
+        self.when = nn.Parameter(frame_code(frames, dim))
+        self.where = nn.Parameter(torch.randn(16, 1, dim) * 0.5) if joint else None
+        self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)
+        self.out = nn.Linear(dim, dim)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, x):
+        bt, c, h, w = x.shape
+        f, spots = self.frames, h * w
+        y = x.view(-1, f, c, spots).permute(0, 3, 1, 2)  # batch, spot, frame, channel
+        n = self.norm(y) + self.when
+        if self.joint:
+            n = (n + self.where).reshape(-1, spots * f, c)
+        else:
+            n = n.reshape(-1, f, c)
+        y = self.out(self.attn(n, n, n, need_weights=False)[0])
+        return x + y.view(-1, spots, f, c).permute(0, 2, 3, 1).reshape(bt, c, h, w)
+
+
+class DotMindMovie(DotMind):
+    """DotMind with a motion block after every stage, and the frame number told to each."""
+
+    def __init__(self, frames=8, **config):
+        super().__init__(**config)
+        self.config["frames"] = frames
+        a, b, c = self.config["widths"]
+        dims = dict(down1=a, down2=b, mid0=c, mid1=c, up2=b, up1=a)
+        self.motion = nn.ModuleDict({k: MotionBlock(d, frames, k in ("mid0", "mid1"))
+                                     for k, d in dims.items()})
+        # Frame number and caption together decide where things should be in this frame.
+        cond, text = self.config["cond"], self.config["text"]
+        self.register_buffer("code", frame_code(frames, 64), persistent=False)
+        self.motion["frame"] = nn.Sequential(nn.Linear(64 + text, cond), nn.SiLU(), nn.Linear(cond, cond))
+        nn.init.zeros_(self.motion["frame"][-1].weight)
+        nn.init.zeros_(self.motion["frame"][-1].bias)
+
+    def run(self, name, stage, x, rest):
+        cond, text, mask = rest
+        code = self.code.repeat(len(x) // len(self.code), 1)
+        cond = cond + self.motion["frame"](torch.cat([code, text[:, 0]], 1))
+        return self.motion[name](stage(x, cond, text, mask))
+
+    def forward(self, x, t, tokens):
+        b, c, f, h, w = x.shape
+        y = super().forward(x.transpose(1, 2).reshape(b * f, c, h, w), t, tokens, f)
+        return y.view(b, f, c, h, w).transpose(1, 2)
+
+
+def build(config):
+    """Makes the right model for a saved config."""
+    return (DotMindMovie if "frames" in config else DotMind)(**config)
 
 
 def size_mb(model, bytes_each=2):

@@ -7,8 +7,8 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dotmind.flow import flow_loss, sample
 from dotmind.generate import make_splits
-from dotmind.model import DotMind, size_mb
-from dotmind.score import read_pictures, score
+from dotmind.model import DotMind, build, size_mb
+from dotmind.score import read_pictures, score, score_movies
 from dotmind.tokenizer import MAX_LEN, PAD, encode
 
 
@@ -78,3 +78,45 @@ def test_sampler_follows_a_perfect_velocity():
 
     got = sample(perfect, torch.zeros(3, MAX_LEN, dtype=torch.long), steps=8)
     assert torch.allclose(got, target, atol=1e-4)
+
+
+def test_movie_scorer_reads_real_clips():
+    d = make_splits(dict(train=1500, val=10, heldout=300), seed=4)
+    for part in (d["train"], d["heldout"]):
+        got = score_movies(part["clips"], part["labels"])
+        assert got["all"] == 1.0, got
+    wrong = d["train"]["labels"].copy()
+    wrong[:, 2] = (wrong[:, 2] + 1) % 6
+    assert score_movies(d["train"]["clips"], wrong)["motion"] == 0
+    shuffled = d["train"]["clips"][:, np.random.default_rng(0).permutation(8)]
+    assert score_movies(shuffled, d["train"]["labels"])["motion"] < 0.5
+    assert score_movies(np.zeros((6, 8, 16, 16), np.uint8), d["train"]["labels"][:6])["all"] == 0
+
+
+def test_new_movie_model_draws_each_frame_like_the_picture_model():
+    torch.manual_seed(0)
+    picture = DotMind()
+    for p in picture.parameters():
+        if not p.any():
+            torch.nn.init.normal_(p, std=0.02)
+    movie = build(dict(picture.config, frames=8))
+    movie.load_state_dict(picture.state_dict(), strict=False)
+    x, t = torch.randn(2, 3, 8, 16, 16), torch.rand(2)
+    tok = torch.tensor([encode("red ball blinking"), encode("a blue star rising")])
+    got = movie(x, t, tok)
+    for f in (0, 7):
+        assert torch.allclose(got[:, :, f], picture(x[:, :, f], t, tok), atol=1e-5)
+    assert size_mb(movie) < 20
+
+
+def test_frames_affect_each_other_but_movies_do_not():
+    torch.manual_seed(0)
+    m = build(dict(frames=8))
+    for p in m.parameters():
+        if not p.any():
+            torch.nn.init.normal_(p, std=0.05)
+    x, t, tok = torch.randn(2, 3, 8, 16, 16), torch.rand(2), torch.tensor([encode("red ball")] * 2)
+    y = x.clone()
+    y[0, :, 0] += 1
+    a, b = m(x, t, tok), m(y, t, tok)
+    assert not torch.allclose(a[0, :, 7], b[0, :, 7]) and torch.allclose(a[1], b[1], atol=1e-5)
