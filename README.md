@@ -71,3 +71,17 @@ fixed. Without it, left/right and up/down came out almost like a coin flip.
 - `dotmind/model.py`: text encoder and U-Net
 - `dotmind/flow.py`: training loss and sampler
 - `dotmind/score.py`: colour and shape accuracy
+
+## On a phone
+
+`phone/` is a web page that runs the movie model inside the browser, with no server doing the work.
+Build its data files, then serve the folder:
+
+```
+pip install onnx onnxscript
+python scripts/export_phone.py --checkpoint checkpoints/dotmind-movies.pt
+npm pack onnxruntime-web@1.31.1 && tar xzf onnxruntime-web-1.31.1.tgz
+cp package/dist/ort.wasm.bundle.min.mjs phone/runtime.js
+cp package/dist/ort-wasm-simd-threaded.wasm phone/runtime.wasm
+python -m http.server -d phone
+```

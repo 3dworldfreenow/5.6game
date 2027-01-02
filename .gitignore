@@ -6,3 +6,6 @@ __pycache__/
 *.pt
 !weights/*.pt
 *.onnx
+phone/model.json
+phone/words.json
+phone/runtime.*

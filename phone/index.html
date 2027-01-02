@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DotMind AI</title>
+<meta name="claude:search" content="A tiny text-to-movie AI that runs inside the phone's own browser. Type a sentence such as a blue fish moving left, or pick a colour, shape and movement, and watch random noise turn into a looping 8-frame pixel movie. Bright yellow page with a black pixel screen and a strip of frames. Similar to a pixel art generator or text-to-video demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--tv:38vh;--tv:38svh}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#ffd23f;color:#17130a;font:16px/1.45 system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:auto;padding:14px 16px 28px;display:grid;gap:10px}
+h1{font:700 34px/1.05 "Pixelify Sans",ui-rounded,system-ui,sans-serif;margin:0}
+h1+p{margin:4px 0 0}
+#screen{display:block;width:100%;max-width:min(100%,var(--tv));margin:auto;aspect-ratio:1;background:#000;image-rendering:pixelated}
+#strip{display:block;width:100%;max-width:min(100%,var(--tv));margin:6px auto 0;aspect-ratio:135/16;image-rendering:pixelated}
+#bar{height:6px;background:#17130a22;max-width:min(100%,var(--tv));margin:8px auto 0}
+#bar i{display:block;height:100%;width:0;background:#e02d2d}
+#note{margin:6px 0 0;min-height:24px;text-align:center;text-wrap:balance}
+form{display:grid;gap:10px;align-content:start}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+input,select,button{font:inherit;font-size:16px;min-height:48px;border:0;border-radius:0;padding:0 10px;width:100%;background:#fff;color:#17130a}
+button{background:#e02d2d;color:#fff;font:700 22px/1 "Pixelify Sans",ui-rounded,system-ui,sans-serif;cursor:pointer}
+button:disabled{background:#17130a;color:#ffd23f;cursor:default}
+:focus-visible{outline:3px solid #17130a;outline-offset:2px}
+form p{margin:0;font-size:15px}
+@media(min-width:760px){:root{--tv:62vh}main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:36px}header{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>DotMind AI</h1><p>This device makes the movie itself.</p></header>
+<section>
+  <canvas id="screen" width="16" height="16" role="img" aria-label="The movie"></canvas>
+  <canvas id="strip" width="135" height="16" role="img" aria-label="Its 8 frames"></canvas>
+  <div id="bar"><i></i></div>
+  <p id="note" role="status">Getting the AI ready (about 32 MB)</p>
+</section>
+<form id="form">
+  <div class="pick">
+    <label>Colour<select id="color"></select></label>
+    <label>Shape<select id="shape"></select></label>
+    <label>Movement<select id="motion"></select></label>
+  </div>
+  <label>Or write it yourself<input id="text" autocomplete="off" maxlength="100" enterkeyhint="go" value="a blue fish moving left"></label>
+  <button id="go" disabled>Loading</button>
+  <p>Every try starts from new random noise, so press again for a different movie. It knows these colours, shapes and movements, and sometimes gets the movement wrong.</p>
+</form>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const PICK = {
+  color: ["red", "green", "blue", "yellow", "purple", "orange", "pink", "white"],
+  shape: ["ball", "box", "star", "fish", "heart", "tree", "ghost", "car"],
+  motion: ["moving left", "moving right", "moving up", "moving down", "bouncing", "blinking"],
+};
+for (const k in PICK) $(k).append(...PICK[k].map(v => new Option(v.replace("moving ", ""), v)));
+$("color").value = "blue"; $("shape").value = "fish";
+
+let words, palette, length, x = null, finished = false, busy = true, id = 0;
+const say = t => { $("note").textContent = t; };
+const fill = f => { $("bar").firstElementChild.style.width = 100 * f + "%"; };
+const screen = $("screen").getContext("2d"), strip = $("strip").getContext("2d");
+
+function picture(f) {           // one frame; finished movies snap to the 16 real colours
+  const img = new ImageData(16, 16);
+  for (let p = 0; p < 256; p++) {
+    let c = [0, 1, 2].map(k => (x[(k * 8 + f) * 256 + p] + 1) * 127.5);
+    if (finished) c = palette.reduce((best, q) => {
+      const d = q.reduce((s, v, k) => s + (v - Math.max(0, Math.min(255, c[k]))) ** 2, 0);
+      return d < best[0] ? [d, q] : best;
+    }, [Infinity])[1];
+    img.data.set([...c, 255], p * 4);
+  }
+  return img;
+}
+let frames = [], now = 0;
+function show() {
+  frames = Array.from({ length: 8 }, (_, f) => picture(f));
+  strip.clearRect(0, 0, 135, 16);
+  frames.forEach((im, f) => strip.putImageData(im, f * 17, 0));
+  screen.putImageData(frames[now], 0, 0);
+}
+setInterval(() => { if (frames.length) screen.putImageData(frames[now = (now + 1) % 8], 0, 0); }, 180);
+
+const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+function free(label) { busy = false; $("go").disabled = false; $("go").textContent = label; }
+function make() {
+  if (busy) return;
+  const said = $("text").value.toLowerCase().match(/[a-z]+/g) || [];
+  if (!said.length) return say("Write a sentence first, such as: a red ball bouncing");
+  const unknown = said.filter(w => !words.includes(w));
+  const ids = said.slice(0, length).map(w => Math.max(1, words.indexOf(w)));
+  while (ids.length < length) ids.push(0);
+  make.extra = unknown.length ? ` It doesn't know: ${[...new Set(unknown)].join(", ")}.` : "";
+  busy = true; finished = false; $("go").disabled = true; $("go").textContent = "Making it";
+  say("Starting from noise." + make.extra); fill(0);
+  worker.postMessage({ id: ++id, tokens: ids });
+}
+worker.onerror = () => fail("the AI part would not start");
+let failed = false;
+function fail(why) { failed = true; say(`This browser could not run the AI: ${why}. Try updating it, or use Chrome or Safari.`); $("go").textContent = "Not available"; $("go").disabled = true; busy = true; }
+worker.onmessage = ({ data: d }) => {
+  if (failed) return;
+  if (d.error) return fail(d.error);
+  if (d.loading) return fill(d.loading), say(`Getting the AI ready: ${Math.round(d.loading * 100)}%`);
+  if (d.ready) return start();
+  x = d.x; finished = d.step === d.steps; fill(d.step / d.steps); show();
+  if (finished) { say(`Made on this device in ${d.seconds.toFixed(1)} seconds.` + make.extra); free("Make another"); }
+  else say(`Cleaning the noise: step ${d.step} of ${d.steps}.` + make.extra);
+};
+const info = fetch(new URL("./words.json", import.meta.url)).then(r => r.json());
+async function start() {
+  try { ({ words, palette, length } = await info); } catch (e) { return fail("its word list did not load"); }
+  free("Make movie"); make();
+}
+for (const k in PICK) $(k).onchange = () => {
+  $("text").value = `a ${$("color").value} ${$("shape").value} ${$("motion").value}`;
+};
+$("form").onsubmit = e => { e.preventDefault(); $("text").blur(); make(); };
+const hot = window.claude?.hot;
+hot?.snapshot(() => ({ text: $("text").value }));
+hot?.ready?.(d => { if (d?.text) $("text").value = d.text; });
+</script>
+</body>
+</html>
