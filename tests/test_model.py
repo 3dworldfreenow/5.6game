@@ -120,3 +120,16 @@ def test_frames_affect_each_other_but_movies_do_not():
     y[0, :, 0] += 1
     a, b = m(x, t, tok), m(y, t, tok)
     assert not torch.allclose(a[0, :, 7], b[0, :, 7]) and torch.allclose(a[1], b[1], atol=1e-5)
+
+
+def test_storyboard_nudges_only_movies_that_have_one():
+    torch.manual_seed(0)
+    model = build(dict(frames=8, board=True)).eval()
+    tok = torch.tensor([encode("a red ball moving left"), encode("a red ball moving right")])
+    push = model.board.nudge(tok)
+    assert push.shape == (2, 3, 8, 16, 16)
+    assert push.mean(2).abs().max() < 1e-5  # says where things go, never what stays
+    draw = lambda m, n: sample(m, tok, (3, 8, 16, 16), steps=4, nudge=n, generator=torch.Generator().manual_seed(0))
+    assert not torch.allclose(draw(model, 12.0), draw(model, 0))
+    old = build(dict(frames=8)).eval()  # files saved before storyboards existed
+    assert old.board is None and torch.equal(draw(old, 12.0), draw(old, 0))

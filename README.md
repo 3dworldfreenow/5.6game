@@ -2,7 +2,7 @@
 
 A 30-day project to build a tiny (5–20 MB) text-to-pixel-movie model in PyTorch that runs offline.
 
-**Status:** text-to-picture works: after 10,000 steps, 99% of test pictures have the right colour and a clean shape. The trained model is `weights/dotmind-sprites.pt`. The movie model is ready to train.
+**Status:** text-to-picture works: after 10,000 steps, 99% of test pictures have the right colour and a clean shape. The trained model is `weights/dotmind-sprites.pt`. Text-to-movie works too: about 86–90% of movies with new combinations move the right way. Blinking is the weakest at about 67%.
 
 ![Random training clips](previews/train.gif)
 
@@ -54,8 +54,12 @@ It is drawn by code, not by the model. Rebuild it with `python scripts/make_mobi
 turns noise into a 16×16 picture, trained with flow matching. Pictures are scored exactly
 by matching them against the known sprites (`dotmind/score.py`).
 
-The movie model adds attention across the 8 frames after every stage (5.1M parameters,
-10.3 MB in fp16). It starts from the picture model and gives the same drawings until it learns to move.
+The movie model adds attention across the 8 frames after every stage (5.5M parameters,
+11.1 MB in fp16). It starts from the picture model and gives the same drawings until it learns to move.
+
+It also has a small storyboard (0.4M parameters) that reads the caption and sketches the average
+movie for it. That sketch steers the first, noisiest sampling steps, where the direction gets
+fixed. Without it, left/right and up/down came out almost like a coin flip.
 
 ## Layout
 

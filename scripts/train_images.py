@@ -68,22 +68,51 @@ model = DotMindMovie() if a.movies else DotMind()
 if a.start:
     known = torch.load(a.start, map_location="cpu", weights_only=True)["ema"]
     new, extra = model.load_state_dict(known, strict=False)
-    assert not extra and all(k.startswith("motion.") for k in new), (new, extra)
+    assert not extra and all(k.startswith(("motion.", "board.")) for k in new), (new, extra)
     print("starting from", a.start)
 model = model.to(device)
 if not a.movies:
     model = model.to(memory_format=torch.channels_last)
 ema = copy.deepcopy(model).requires_grad_(False)
-opt = torch.optim.AdamW(model.parameters(), a.lr, weight_decay=0.01)
+opt = torch.optim.AdamW([x for k, x in model.named_parameters() if not k.startswith("board.")], a.lr, weight_decay=0.01)
 start = 0
 a.out.mkdir(parents=True, exist_ok=True)
 ckpt = a.out / "last.pt"
+new_board = a.movies
 if ckpt.exists() and not a.overfit:
     s = torch.load(ckpt, map_location=device, weights_only=True)
-    model.load_state_dict(s["model"]); ema.load_state_dict(s["ema"]); opt.load_state_dict(s["opt"])
+    for net, saved in (model, s["model"]), (ema, s["ema"]):
+        new, extra = net.load_state_dict(saved, strict=False)
+        assert not extra and all(k.startswith("board.") for k in new), (new, extra)
+    new_board = any(k.startswith("board.") for k in new)
+    opt.load_state_dict(s["opt"])
     start = s["step"]
     print("continuing from step", start)
 print(f"{device}, {sum(x.numel() for x in model.parameters()):,} numbers, {size_mb(model):.1f} MB in fp16")
+
+
+def train_board(steps=3000, batch=256):
+    """Teaches the storyboard the average movie for each caption. No noise, so it is quick."""
+    board = model.board
+    learn = torch.optim.AdamW(board.parameters(), 2e-3, weight_decay=0.01)
+    for step in range(1, steps + 1):
+        i = torch.randint(len(tokens), (batch,), device=device)
+        k = torch.randint(tokens.shape[1], (batch,), device=device)
+        for group in learn.param_groups:
+            group["lr"] = 2e-3 * min(step / 100, 1) * (1 - step / (steps + 1))
+        loss = torch.nn.functional.mse_loss(board(tokens[i, k]), to_rgb(fixed[i] if a.overfit else clips[i]))
+        learn.zero_grad()
+        loss.backward()
+        learn.step()
+        if step % 500 == 0:
+            print(f"storyboard step {step} loss {loss.item():.4f}", flush=True)
+    ema.board.load_state_dict(board.state_dict())
+
+
+if new_board:
+    train_board()
+if a.movies:
+    model.board.requires_grad_(False)
 
 
 def evaluate(step):
@@ -105,6 +134,11 @@ def save(step):
     torch.save(dict(model=model.state_dict(), ema=ema.state_dict(), opt=opt.state_dict(),
                     step=step, config=model.config), tmp)
     tmp.replace(ckpt)
+
+
+if new_board and start:  # an older movie model just gained a storyboard
+    evaluate(start)
+    save(start)
 
 
 began, total = time.time(), 0.0

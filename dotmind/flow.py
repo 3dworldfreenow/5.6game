@@ -22,14 +22,22 @@ def flow_loss(model, pictures, tokens, drop_text=0.1):
 
 
 @torch.no_grad()
-def sample(model, tokens, shape=(3, 16, 16), steps=16, guidance=2.0, generator=None):
-    """Turns noise into RGB in `steps` moves. Higher guidance follows the text harder."""
+def sample(model, tokens, shape=(3, 16, 16), steps=16, guidance=2.0, generator=None, nudge=12.0):
+    """Turns noise into RGB in `steps` moves. Higher guidance follows the text harder.
+
+    A movie model's storyboard pushes the noisiest moves (t < 0.18) in the right direction.
+    """
     device = tokens.device
     b = len(tokens)
     x = torch.randn(b, *shape, generator=generator, device=device)
     both = torch.cat([tokens, torch.full_like(tokens, PAD)])
+    board = getattr(model, "board", None)
+    push = nudge * board.nudge(tokens) if board is not None and nudge else None
     for i in range(steps):
         t = torch.full((2 * b,), i / steps, device=device)
         with_text, without = model(torch.cat([x, x]), t, both).chunk(2)
-        x = x + (without + guidance * (with_text - without)) / steps
+        move = without + guidance * (with_text - without)
+        if push is not None and i / steps < 0.18:
+            move = move + push
+        x = x + move / steps
     return x.clamp(-1, 1)

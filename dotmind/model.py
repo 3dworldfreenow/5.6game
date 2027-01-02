@@ -157,12 +157,39 @@ class MotionBlock(nn.Module):
         return x + y.view(-1, spots, f, c).permute(0, 2, 3, 1).reshape(bt, c, h, w)
 
 
+class Storyboard(nn.Module):
+    """Reads a caption and sketches the average movie for it: a blur showing where things go.
+
+    In pure noise the movie model hardly notices "left" or "right", yet that is when the
+    direction gets fixed. This small part learns it separately, without any noise.
+    """
+
+    def __init__(self, frames=8, size=16, dim=64, hidden=192):
+        super().__init__()
+        self.frames, self.size = frames, size
+        self.text = TextEncoder(dim, layers=1)
+        self.draw = nn.Sequential(nn.Linear(dim, hidden), nn.GELU(), nn.Linear(hidden, hidden), nn.GELU(),
+                                  nn.Linear(hidden, 3 * frames * (size // 2) ** 2))
+
+    def forward(self, tokens):
+        b, half = len(tokens), self.size // 2
+        y = self.draw(self.text(tokens)[0][:, 0]).view(b, 3 * self.frames, half, half)
+        y = F.interpolate(y, scale_factor=2.0, mode="bilinear")
+        return y.view(b, 3, self.frames, self.size, self.size)
+
+    def nudge(self, tokens):
+        """Only what changes over time: the sketch minus its own average frame."""
+        y = self(tokens)
+        return y - y.mean(2, keepdim=True)
+
+
 class DotMindMovie(DotMind):
     """DotMind with a motion block after every stage, and the frame number told to each."""
 
-    def __init__(self, frames=8, **config):
+    def __init__(self, frames=8, board=True, **config):
         super().__init__(**config)
-        self.config["frames"] = frames
+        self.config.update(frames=frames, board=board)
+        self.board = Storyboard(frames, self.config["size"]) if board else None
         a, b, c = self.config["widths"]
         dims = dict(down1=a, down2=b, mid0=c, mid1=c, up2=b, up1=a)
         self.motion = nn.ModuleDict({k: MotionBlock(d, frames, k in ("mid0", "mid1"))
@@ -188,7 +215,9 @@ class DotMindMovie(DotMind):
 
 def build(config):
     """Makes the right model for a saved config."""
-    return (DotMindMovie if "frames" in config else DotMind)(**config)
+    if "frames" not in config:
+        return DotMind(**config)
+    return DotMindMovie(**{"board": False, **config})  # older movie files have no storyboard
 
 
 def size_mb(model, bytes_each=2):
